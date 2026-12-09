@@ -1,0 +1,50 @@
+# GeoAssist — déploiement Render (Blueprint)
+# Render lit ce fichier et crée les deux services :
+#   1. geoassist-backend  : API Node/Express (plan gratuit)
+#   2. geoassist-frontend : site statique React/Vite (gratuit)
+# Les variables marquées « sync: false » sont demandées dans le tableau
+# de bord Render au moment de la création (jamais écrites dans le code).
+# Guide pas à pas : DEPLOYMENT.md
+services:
+  - type: web
+    name: geoassist-backend
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/sante
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: '20'
+      # Chaîne de connexion MongoDB Atlas, ex.
+      # mongodb+srv://utilisateur:motdepasse@cluster0.xxxxx.mongodb.net/geoassist
+      - key: MONGODB_URI
+        sync: false
+      # Longue chaîne aléatoire (signature des JWT)
+      - key: JWT_SECRET
+        sync: false
+      # URL du frontend déployé (origine autorisée par CORS),
+      # ex. https://geoassist-frontend.onrender.com
+      - key: CLIENT_URL
+        sync: false
+
+  - type: web
+    name: geoassist-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: '20'
+      # URL complète de l'API, ex. https://geoassist-backend.onrender.com/api
+      - key: VITE_API_URL
+        sync: false
+    routes:
+      # React Router : toutes les routes servent index.html
+      - type: rewrite
+        source: /*
+        destination: /index.html
