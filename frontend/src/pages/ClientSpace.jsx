@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { api, LIBELLES_STATUT, formaterDate } from '../api/client';
+import { api, formaterDate } from '../api/client';
+import { useLangue } from '../i18n';
 import GeoMap from '../components/GeoMap';
 import {
   BadgeStatut, CompteurAnime, EtatVide, Icone, Squelettes, useToast,
@@ -10,6 +11,7 @@ import {
 const versLeaflet = (location) => [location.coordinates[1], location.coordinates[0]];
 
 export default function ClientSpace() {
+  const { t } = useLangue();
   const [params, setParams] = useSearchParams();
   const onglet = params.get('onglet') || 'sites';
   const [versionResume, setVersionResume] = useState(0);
@@ -20,21 +22,21 @@ export default function ClientSpace() {
     <div>
       <div className="entete-page">
         <h1>
-          Espace <span className="accent-bleu">Client</span>
+          {t('client.titre1')} <span className="accent-bleu">{t('client.titre2')}</span>
         </h1>
-        <p className="sous-titre">Gérez vos sites, signalez des pannes et suivez vos interventions.</p>
+        <p className="sous-titre">{t('client.sousTitre')}</p>
       </div>
 
       <Resume version={versionResume} />
 
-      <div className="onglets" role="tablist" aria-label="Sections de l’espace client">
+      <div className="onglets" role="tablist" aria-label={t('client.sections')}>
         <button
           role="tab"
           aria-selected={onglet === 'sites'}
           className={`onglet ${onglet === 'sites' ? 'actif' : ''}`}
           onClick={() => changerOnglet('sites')}
         >
-          {Icone.batiment(18)} Mes sites
+          {Icone.batiment(18)} {t('nav.mesSites')}
         </button>
         <button
           role="tab"
@@ -42,7 +44,7 @@ export default function ClientSpace() {
           className={`onglet ${onglet === 'interventions' ? 'actif' : ''}`}
           onClick={() => changerOnglet('interventions')}
         >
-          {Icone.liste(18)} Mes interventions
+          {Icone.liste(18)} {t('nav.mesInterventions')}
         </button>
         <button
           role="tab"
@@ -50,7 +52,7 @@ export default function ClientSpace() {
           className={`onglet ${onglet === 'statistiques' ? 'actif' : ''}`}
           onClick={() => changerOnglet('statistiques')}
         >
-          {Icone.graphique(18)} Statistiques
+          {Icone.graphique(18)} {t('nav.statistiques')}
         </button>
       </div>
 
@@ -67,6 +69,7 @@ export default function ClientSpace() {
 
 /** Bandeau de compteurs animés du tableau de bord. */
 function Resume({ version }) {
+  const { t } = useLangue();
   const [chiffres, setChiffres] = useState(null);
 
   useEffect(() => {
@@ -86,10 +89,10 @@ function Resume({ version }) {
   }, [version]);
 
   const tuiles = [
-    { libelle: 'Mes sites', valeur: chiffres?.sites ?? 0, icone: Icone.batiment(21) },
-    { libelle: 'Mes signalements', valeur: chiffres?.signalements ?? 0, icone: Icone.cle(21) },
-    { libelle: 'En cours', valeur: chiffres?.enCours ?? 0, icone: Icone.horloge(21) },
-    { libelle: 'Terminées', valeur: chiffres?.terminees ?? 0, icone: Icone.cocheCercle(21), vert: true },
+    { libelle: t('client.resumeSites'), valeur: chiffres?.sites ?? 0, icone: Icone.batiment(21) },
+    { libelle: t('client.resumeSignalements'), valeur: chiffres?.signalements ?? 0, icone: Icone.cle(21) },
+    { libelle: t('client.resumeEnCours'), valeur: chiffres?.enCours ?? 0, icone: Icone.horloge(21) },
+    { libelle: t('client.resumeTerminees'), valeur: chiffres?.terminees ?? 0, icone: Icone.cocheCercle(21), vert: true },
   ];
 
   return (
@@ -108,6 +111,7 @@ function Resume({ version }) {
 }
 
 function OngletSites({ onChangement }) {
+  const { t } = useLangue();
   const toast = useToast();
   const [sites, setSites] = useState([]);
   const [secteurs, setSecteurs] = useState([]);
@@ -148,9 +152,9 @@ function OngletSites({ onChangement }) {
     e.preventDefault();
     setErreur('');
     const erreurs = {};
-    if (!nom.trim()) erreurs.nom = 'Donnez un nom à ce site (ex. : Pharmacie Al Manar).';
-    if (!adresse.trim()) erreurs.adresse = 'Entrez l’adresse du site.';
-    if (!position) erreurs.position = 'Choisissez la position du site en cliquant sur la carte.';
+    if (!nom.trim()) erreurs.nom = t('sites.errNom');
+    if (!adresse.trim()) erreurs.adresse = t('sites.errAdresse');
+    if (!position) erreurs.position = t('sites.errPosition');
     setErreursChamps(erreurs);
     if (Object.keys(erreurs).length > 0) return;
     setEnvoi(true);
@@ -164,7 +168,7 @@ function OngletSites({ onChangement }) {
           location: { type: 'Point', coordinates: [position[1], position[0]] },
         },
       });
-      toast.succes('Site créé.');
+      toast.succes(t('sites.cree'));
       setNom('');
       setAdresse('');
       setPosition(null);
@@ -191,7 +195,7 @@ function OngletSites({ onChangement }) {
         method: 'PATCH',
         body: { nom: siteEnEdition.nom, adresse: siteEnEdition.adresse },
       });
-      toast.succes('Site modifié.');
+      toast.succes(t('sites.modifie'));
       setSiteEnEdition(null);
       charger();
       onChangement();
@@ -206,7 +210,7 @@ function OngletSites({ onChangement }) {
     return (
       <div className="grille-60">
         <div>
-          <span className="sr-only">Chargement de vos sites…</span>
+          <span className="sr-only">{t('sites.chargement')}</span>
           <Squelettes nombre={3} />
         </div>
         <Squelettes nombre={2} />
@@ -218,7 +222,7 @@ function OngletSites({ onChangement }) {
     <div className="grille-60">
       <div>
         <h2 className="titre-section" style={{ marginTop: 0 }}>
-          Mes sites <span className="compte">{sites.length}</span>
+          {t('sites.titre')} <span className="compte">{sites.length}</span>
         </h2>
         {erreur ? (
           <p className="erreur">{Icone.alerte(19)}<span>{erreur}</span></p>
@@ -226,15 +230,15 @@ function OngletSites({ onChangement }) {
         {sites.length === 0 ? (
           <EtatVide
             icone={Icone.batiment(34)}
-            titre="Aucun site pour le moment."
-            texte="Créez votre premier site : placez-le sur la carte, donnez-lui un nom, et vous pourrez signaler des pannes dessus."
+            titre={t('sites.videTitre')}
+            texte={t('sites.videTexte')}
             action={
               <button
                 type="button"
                 className="btn"
                 onClick={() => champNomRef.current?.focus()}
               >
-                {Icone.plus(17)} Créer mon premier site
+                {Icone.plus(17)} {t('sites.creerPremier')}
               </button>
             }
           />
@@ -251,7 +255,7 @@ function OngletSites({ onChangement }) {
                   <span className="chip-secteur">{site.secteur?.libelle}</span>
                 </div>
                 <p className="meta" style={{ marginTop: 12 }}>
-                  Secteur : {site.secteur?.libelle} · [{site.location.coordinates[0].toFixed(4)},{' '}
+                  {t('sites.secteur')} : {site.secteur?.libelle} · [{site.location.coordinates[0].toFixed(4)},{' '}
                   {site.location.coordinates[1].toFixed(4)}]
                 </p>
                 <div className="groupe-boutons">
@@ -260,7 +264,7 @@ function OngletSites({ onChangement }) {
                     className="btn secondaire petit"
                     onClick={() => ouvrirEdition(site)}
                   >
-                    {Icone.crayon(15)} Modifier
+                    {Icone.crayon(15)} {t('commun.modifier')}
                   </button>
                 </div>
               </li>
@@ -270,12 +274,12 @@ function OngletSites({ onChangement }) {
       </div>
 
       <div>
-        <h2 className="titre-section" style={{ marginTop: 0 }}>Créer un site</h2>
+        <h2 className="titre-section" style={{ marginTop: 0 }}>{t('sites.creerTitre')}</h2>
         <form className="formulaire panneau" onSubmit={creerSite} noValidate>
           <div className="etape-form">
             <span className="etape-numero">1</span>
             <div className="etape-corps">
-              <label style={{ marginTop: 4 }}>Position du site</label>
+              <label style={{ marginTop: 4 }}>{t('sites.position')}</label>
               <GeoMap
                 centre={position || [32.25, -8.53]}
                 marqueurs={sites.map((s) => ({
@@ -297,8 +301,8 @@ function OngletSites({ onChangement }) {
                   {Icone.info(15)}
                   <span>
                     {position
-                      ? `Position choisie : ${position[0].toFixed(4)}, ${position[1].toFixed(4)}`
-                      : 'Cliquez sur la carte pour placer le site.'}
+                      ? t('sites.positionChoisie', { lat: position[0].toFixed(4), lng: position[1].toFixed(4) })
+                      : t('sites.cliquezCarte')}
                   </span>
                 </p>
               )}
@@ -308,24 +312,24 @@ function OngletSites({ onChangement }) {
           <div className="etape-form">
             <span className="etape-numero">2</span>
             <div className="etape-corps">
-              <label>Nom du site</label>
+              <label>{t('sites.nom')}</label>
               <input
                 ref={champNomRef}
                 value={nom}
                 onChange={(e) => setNom(e.target.value)}
-                placeholder="Ex. : Pharmacie Al Manar"
+                placeholder={t('sites.nomPlaceholder')}
                 className={erreursChamps.nom ? 'invalide' : ''}
               />
               {erreursChamps.nom ? <p className="erreur-champ">{erreursChamps.nom}</p> : null}
-              <label>Adresse</label>
+              <label>{t('sites.adresse')}</label>
               <input
                 value={adresse}
                 onChange={(e) => setAdresse(e.target.value)}
-                placeholder="Ex. : Avenue Hassan II, Youssoufia"
+                placeholder={t('sites.adressePlaceholder')}
                 className={erreursChamps.adresse ? 'invalide' : ''}
               />
               {erreursChamps.adresse ? <p className="erreur-champ">{erreursChamps.adresse}</p> : null}
-              <label>Secteur (actifs uniquement)</label>
+              <label>{t('sites.secteurActifs')}</label>
               <select value={secteur} onChange={(e) => setSecteur(e.target.value)} required>
                 {secteurs.map((s) => (
                   <option key={s._id} value={s._id}>
@@ -339,7 +343,7 @@ function OngletSites({ onChangement }) {
           <div className="groupe-boutons">
             <button type="submit" className="btn plein" disabled={envoi}>
               {envoi ? <span className="spinner" /> : Icone.plus(17)}
-              {envoi ? 'Création…' : 'Créer le site'}
+              {envoi ? t('sites.creation') : t('sites.creerBouton')}
             </button>
           </div>
         </form>
@@ -351,11 +355,11 @@ function OngletSites({ onChangement }) {
             className="modale large formulaire"
             onSubmit={enregistrerEdition}
             onClick={(e) => e.stopPropagation()}
-            aria-label="Modifier le site"
+            aria-label={t('sites.modifierTitre')}
           >
             <div className="icone-modale">{Icone.crayon(28)}</div>
-            <h2>Modifier le site</h2>
-            <label>Nom</label>
+            <h2>{t('sites.modifierTitre')}</h2>
+            <label>{t('sites.nomCourt')}</label>
             <input
               value={siteEnEdition.nom}
               onChange={(e) => setSiteEnEdition({ ...siteEnEdition, nom: e.target.value })}
@@ -369,7 +373,7 @@ function OngletSites({ onChangement }) {
             />
             <p className="aide">
               {Icone.info(15)}
-              <span>La position et le secteur sont figés dès le premier signalement sur ce site.</span>
+              <span>{t('sites.fige')}</span>
             </p>
             <div className="actions" style={{ marginTop: 20 }}>
               <button
@@ -378,11 +382,11 @@ function OngletSites({ onChangement }) {
                 onClick={() => setSiteEnEdition(null)}
                 disabled={envoi}
               >
-                Annuler
+                {t('commun.annuler')}
               </button>
               <button type="submit" className="btn" disabled={envoi}>
                 {envoi ? <span className="spinner" /> : Icone.coche(16)}
-                Enregistrer
+                {t('commun.enregistrer')}
               </button>
             </div>
           </form>
@@ -393,6 +397,7 @@ function OngletSites({ onChangement }) {
 }
 
 function OngletInterventions({ onChangement, allerAuxSites }) {
+  const { t, langue } = useLangue();
   const toast = useToast();
   const [interventions, setInterventions] = useState([]);
   const [sites, setSites] = useState([]);
@@ -438,9 +443,9 @@ function OngletInterventions({ onChangement, allerAuxSites }) {
     e.preventDefault();
     setErreur('');
     const erreurs = {};
-    if (!siteChoisi) erreurs.site = 'Choisissez le site concerné par la panne.';
-    if (!titre.trim()) erreurs.titre = 'Donnez un titre court à la panne (ex. : Disjoncteur qui saute).';
-    if (!description.trim()) erreurs.description = 'Décrivez le problème pour aider le technicien.';
+    if (!siteChoisi) erreurs.site = t('interv.errSite');
+    if (!titre.trim()) erreurs.titre = t('interv.errTitre');
+    if (!description.trim()) erreurs.description = t('interv.errDescription');
     setErreursChamps(erreurs);
     if (Object.keys(erreurs).length > 0) return;
     setEnvoi(true);
@@ -449,7 +454,7 @@ function OngletInterventions({ onChangement, allerAuxSites }) {
         method: 'POST',
         body: { titre: titre.trim(), description: description.trim(), site: siteChoisi },
       });
-      toast.succes('Panne signalée. Une intervention « À prendre en charge » a été créée.');
+      toast.succes(t('interv.signaleeToast'));
       setTitre('');
       setDescription('');
       charger();
@@ -465,7 +470,7 @@ function OngletInterventions({ onChangement, allerAuxSites }) {
     return (
       <div className="grille-60">
         <div>
-          <span className="sr-only">Chargement de vos interventions…</span>
+          <span className="sr-only">{t('interv.chargement')}</span>
           <Squelettes nombre={3} />
         </div>
         <Squelettes nombre={2} />
@@ -477,38 +482,38 @@ function OngletInterventions({ onChangement, allerAuxSites }) {
     <div className="grille-60">
       <div>
         <h2 className="titre-section" style={{ marginTop: 0 }}>
-          Mes signalements <span className="compte">{interventions.length}</span>
+          {t('interv.titre')} <span className="compte">{interventions.length}</span>
         </h2>
 
-        <label className="sr-only" htmlFor="filtre-secteur">Filtrer par secteur</label>
-        <div className="puces" role="group" aria-label="Filtrer par statut">
+        <label className="sr-only" htmlFor="filtre-secteur">{t('interv.filtrerSecteur')}</label>
+        <div className="puces" role="group" aria-label={t('interv.filtrerStatut')}>
           <button
             type="button"
             className={`puce ${filtreStatut === '' ? 'actif' : ''}`}
             onClick={() => setFiltreStatut('')}
           >
-            Tous
+            {t('commun.tous')}
           </button>
-          {Object.entries(LIBELLES_STATUT).map(([v, l]) => (
+          {['a_prendre', 'affectee', 'en_cours', 'terminee'].map((v) => (
             <button
               key={v}
               type="button"
               className={`puce ${filtreStatut === v ? 'actif' : ''}`}
               onClick={() => setFiltreStatut(filtreStatut === v ? '' : v)}
             >
-              {l}
+              {t(`statut.${v}`)}
             </button>
           ))}
         </div>
         <div className="barre-outils">
           <div className="champ-filtre">
-            <label htmlFor="filtre-secteur">Filtrer par secteur</label>
+            <label htmlFor="filtre-secteur">{t('interv.filtrerSecteur')}</label>
             <select
               id="filtre-secteur"
               value={filtreSecteur}
               onChange={(e) => setFiltreSecteur(e.target.value)}
             >
-              <option value="">Tous</option>
+              <option value="">{t('commun.tous')}</option>
               {secteurs.map((s) => (
                 <option key={s._id} value={s._id}>
                   {s.libelle}
@@ -516,7 +521,7 @@ function OngletInterventions({ onChangement, allerAuxSites }) {
               ))}
             </select>
           </div>
-          {chargement ? <span className="chargement"><span className="spinner sombre" /> Chargement…</span> : null}
+          {chargement ? <span className="chargement"><span className="spinner sombre" /> {t('commun.chargement')}</span> : null}
         </div>
 
         {erreur ? (
@@ -526,8 +531,8 @@ function OngletInterventions({ onChangement, allerAuxSites }) {
         {interventions.length === 0 ? (
           <EtatVide
             icone={Icone.cle(34)}
-            titre="Aucune intervention avec ces filtres."
-            texte="Essayez un autre statut ou un autre secteur, ou signalez une nouvelle panne avec le formulaire."
+            titre={t('interv.videTitre')}
+            texte={t('interv.videTexte')}
           />
         ) : (
           <ul className="liste">
@@ -542,16 +547,16 @@ function OngletInterventions({ onChangement, allerAuxSites }) {
                   <span className="meta">{Icone.batiment(15)} {i.site?.nom}</span>
                 </div>
                 <p className="meta">
-                  {Icone.calendrier(15)} Signalée le {formaterDate(i.createdAt)}
+                  {Icone.calendrier(15)} {t('interv.signaleeLe', { date: formaterDate(i.createdAt, langue) })}
                   {i.technicien ? (
                     <>
-                      {' · '}{Icone.personne(15)} Technicien : {i.technicien.nom}
+                      {' · '}{Icone.personne(15)} {t('interv.technicien', { nom: i.technicien.nom })}
                     </>
                   ) : null}
                 </p>
                 <div className="groupe-boutons">
                   <Link to={`/interventions/${i._id}`} className="btn secondaire petit">
-                    Voir le détail
+                    {t('commun.voirDetail')}
                   </Link>
                 </div>
               </li>
@@ -561,15 +566,15 @@ function OngletInterventions({ onChangement, allerAuxSites }) {
       </div>
 
       <div>
-        <h2 className="titre-section" style={{ marginTop: 0 }}>Signaler une panne</h2>
+        <h2 className="titre-section" style={{ marginTop: 0 }}>{t('interv.signalerTitre')}</h2>
         {sites.length === 0 ? (
           <EtatVide
             icone={Icone.batiment(34)}
-            titre="Créez d’abord un site"
-            texte="Pour signaler une panne, il vous faut au moins un site. Cela prend moins d’une minute."
+            titre={t('interv.creerSiteDabord')}
+            texte={t('interv.creerSiteTexte')}
             action={
               <button type="button" className="btn" onClick={allerAuxSites}>
-                {Icone.plus(17)} Aller à Mes sites
+                {Icone.plus(17)} {t('interv.allerSites')}
               </button>
             }
           />
@@ -578,7 +583,7 @@ function OngletInterventions({ onChangement, allerAuxSites }) {
             <div className="etape-form">
               <span className="etape-numero">1</span>
               <div className="etape-corps">
-                <label>Site concerné</label>
+                <label>{t('interv.siteConcerne')}</label>
                 <select
                   value={siteChoisi}
                   onChange={(e) => setSiteChoisi(e.target.value)}
@@ -597,25 +602,25 @@ function OngletInterventions({ onChangement, allerAuxSites }) {
             <div className="etape-form">
               <span className="etape-numero">2</span>
               <div className="etape-corps">
-                <label>Titre de la panne</label>
+                <label>{t('interv.titrePanne')}</label>
                 <input
                   value={titre}
                   onChange={(e) => setTitre(e.target.value)}
-                  placeholder="Ex. : Disjoncteur du tableau électrique"
+                  placeholder={t('interv.titrePlaceholder')}
                   maxLength={200}
                   className={erreursChamps.titre ? 'invalide' : ''}
                 />
                 {erreursChamps.titre ? <p className="erreur-champ">{erreursChamps.titre}</p> : null}
-                <label>Description</label>
+                <label>{t('interv.description')}</label>
                 <textarea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Décrivez le problème : depuis quand, ce que vous avez déjà essayé…"
+                  placeholder={t('interv.descriptionPlaceholder')}
                   maxLength={2000}
                   className={erreursChamps.description ? 'invalide' : ''}
                 />
                 <p className={`compteur-caracteres ${description.length > 1800 ? 'presque' : ''}`}>
-                  {description.length}/2000 caractères
+                  {description.length}/2000 {t('commun.caracteres')}
                 </p>
                 {erreursChamps.description ? (
                   <p className="erreur-champ">{erreursChamps.description}</p>
@@ -626,7 +631,7 @@ function OngletInterventions({ onChangement, allerAuxSites }) {
             <div className="groupe-boutons">
               <button type="submit" className="btn plein" disabled={envoi}>
                 {envoi ? <span className="spinner" /> : Icone.envoi(17)}
-                {envoi ? 'Envoi…' : 'Signaler la panne'}
+                {envoi ? t('interv.envoi') : t('interv.signalerBouton')}
               </button>
             </div>
           </form>
@@ -637,7 +642,7 @@ function OngletInterventions({ onChangement, allerAuxSites }) {
             marqueurs={interventions.map((i) => ({
               id: i._id,
               position: versLeaflet(i.location),
-              popup: `${i.titre} — ${LIBELLES_STATUT[i.statut]}`,
+              popup: `${i.titre} — ${t(`statut.${i.statut}`)}`,
             }))}
             hauteur={320}
           />
@@ -648,6 +653,7 @@ function OngletInterventions({ onChangement, allerAuxSites }) {
 }
 
 function OngletStatistiques() {
+  const { t } = useLangue();
   const [statistiques, setStatistiques] = useState([]);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState('');
@@ -699,20 +705,20 @@ function OngletStatistiques() {
 
   return (
     <div className="panneau">
-      <h2 className="titre-section" style={{ marginTop: 0 }}>Indicateurs par secteur</h2>
+      <h2 className="titre-section" style={{ marginTop: 0 }}>{t('stats.titre')}</h2>
       <p className="sous-titre" style={{ marginBottom: 18 }}>
-        Total, interventions terminées et délai moyen de résolution.
+        {t('stats.sousTitre')}
       </p>
 
-      <div className="puces" role="group" aria-label="Période">
+      <div className="puces" role="group" aria-label={t('stats.periode')}>
         <button type="button" className={`puce ${periode === 'tout' ? 'actif' : ''}`} onClick={() => choisirPeriode('tout')}>
-          Toute la période
+          {t('stats.toutePeriode')}
         </button>
         <button type="button" className={`puce ${periode === '7j' ? 'actif' : ''}`} onClick={() => choisirPeriode('7j')}>
-          7 derniers jours
+          {t('stats.7jours')}
         </button>
         <button type="button" className={`puce ${periode === '30j' ? 'actif' : ''}`} onClick={() => choisirPeriode('30j')}>
-          30 derniers jours
+          {t('stats.30jours')}
         </button>
       </div>
 
@@ -726,18 +732,18 @@ function OngletStatistiques() {
       >
         <div className="grille">
           <div>
-            <label>Du</label>
+            <label>{t('stats.du')}</label>
             <input type="date" value={debut} onChange={(e) => setDebut(e.target.value)} />
           </div>
           <div>
-            <label>Au</label>
+            <label>{t('stats.au')}</label>
             <input type="date" value={fin} onChange={(e) => setFin(e.target.value)} />
           </div>
         </div>
         <div className="groupe-boutons">
           <button type="submit" className="btn" disabled={chargement}>
             {chargement ? <span className="spinner" /> : Icone.recherche(16)}
-            Actualiser
+            {t('stats.actualiser')}
           </button>
         </div>
       </form>
@@ -748,14 +754,14 @@ function OngletStatistiques() {
 
       {chargement ? (
         <>
-          <span className="sr-only">Chargement des statistiques…</span>
+          <span className="sr-only">{t('stats.chargement')}</span>
           <Squelettes nombre={2} />
         </>
       ) : statistiques.length === 0 ? (
         <EtatVide
           icone={Icone.graphique(34)}
-          titre="Aucune intervention sur la période choisie."
-          texte="Élargissez la période ou signalez une première panne pour voir vos indicateurs ici."
+          titre={t('stats.videTitre')}
+          texte={t('stats.videTexte')}
         />
       ) : (
         <>
@@ -764,12 +770,12 @@ function OngletStatistiques() {
               <div className="barre-stat" key={s.secteurId} style={{ '--i': i }}>
                 <div className="ligne">
                   <span className="secteur">
-                    {s.libelle} {s.actif ? '' : '(inactif)'}
+                    {s.libelle} {s.actif ? '' : t('stats.inactif')}
                   </span>
                   <span className="chiffres">
-                    <strong>{s.total}</strong> au total · {s.terminees} terminée(s)
+                    <strong>{s.total}</strong> {t('stats.auTotal')} · {s.terminees} {t('stats.termineesSuffixe')}
                     {s.delaiMoyenMinutes !== null ? (
-                      <> · délai moyen <strong>{s.delaiMoyenMinutes} min</strong></>
+                      <> · {t('stats.delaiMoyen')} <strong>{s.delaiMoyenMinutes} {t('stats.min')}</strong></>
                     ) : null}
                   </span>
                 </div>
@@ -786,21 +792,21 @@ function OngletStatistiques() {
           <table className="tableau">
             <thead>
               <tr>
-                <th>Secteur</th>
-                <th>Total</th>
-                <th>Terminées</th>
-                <th>Délai moyen (min)</th>
+                <th>{t('stats.colSecteur')}</th>
+                <th>{t('stats.colTotal')}</th>
+                <th>{t('stats.colTerminees')}</th>
+                <th>{t('stats.colDelai')}</th>
               </tr>
             </thead>
             <tbody>
               {statistiques.map((s) => (
                 <tr key={s.secteurId}>
                   <td>
-                    {s.libelle} {s.actif ? '' : '(inactif)'}
+                    {s.libelle} {s.actif ? '' : t('stats.inactif')}
                   </td>
                   <td>{s.total}</td>
                   <td>{s.terminees}</td>
-                  <td>{s.delaiMoyenMinutes === null ? 'Non renseignée' : s.delaiMoyenMinutes}</td>
+                  <td>{s.delaiMoyenMinutes === null ? t('stats.nonRenseignee') : s.delaiMoyenMinutes}</td>
                 </tr>
               ))}
             </tbody>

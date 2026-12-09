@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, formaterDate } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { useLangue } from '../i18n';
 import GeoMap from '../components/GeoMap';
 import {
   BadgeStatut, CompteurAnime, EtatVide, Icone, ModaleConfirmation,
@@ -11,6 +12,7 @@ import {
 const versLeaflet = (location) => [location.coordinates[1], location.coordinates[0]];
 
 export default function TechnicienSpace() {
+  const { t } = useLangue();
   const { utilisateur } = useAuth();
   const [params, setParams] = useSearchParams();
   const onglet = params.get('onglet') || 'recherche';
@@ -41,31 +43,29 @@ export default function TechnicienSpace() {
     <div>
       <div className="entete-page">
         <h1>
-          Espace <span className="accent-vert">Technicien</span>
+          {t('tech.titre1')} <span className="accent-vert">{t('tech.titre2')}</span>
         </h1>
-        <p className="sous-titre">
-          Déclarez votre disponibilité, enregistrez votre position et prenez des demandes proches.
-        </p>
+        <p className="sous-titre">{t('tech.sousTitre')}</p>
       </div>
 
       <div className="tuiles resume-bandeau" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
         <div className="tuile vert" style={{ '--i': 0 }}>
           <div className="icone-tuile">{Icone.mission(21)}</div>
           <div className="valeur"><CompteurAnime valeur={actives} /></div>
-          <div className="libelle">Mission active</div>
+          <div className="libelle">{t('tech.missionActive')}</div>
         </div>
         <div className="tuile vert" style={{ '--i': 1 }}>
           <div className="icone-tuile">{Icone.cocheCercle(21)}</div>
           <div className="valeur"><CompteurAnime valeur={terminees} /></div>
-          <div className="libelle">Missions terminées</div>
+          <div className="libelle">{t('tech.missionsTerminees')}</div>
         </div>
         <div className="tuile vert" style={{ '--i': 2 }}>
           <div className="icone-tuile">{Icone.navigation(21)}</div>
           <div className={`statut-dispo ${disponible ? 'actif' : ''}`} style={{ fontSize: '1.25rem' }}>
             <span className="point" />
-            {disponible ? 'Disponible' : 'Indisponible'}
+            {disponible ? t('tech.disponible') : t('tech.indisponible')}
           </div>
-          <div className="libelle">Disponibilité</div>
+          <div className="libelle">{t('tech.disponibilite')}</div>
         </div>
       </div>
 
@@ -73,28 +73,26 @@ export default function TechnicienSpace() {
         <p className="alerte" style={{ marginBottom: 20 }}>
           {Icone.alerte(19)}
           <span style={{ flex: 1 }}>
-            {!disponible
-              ? 'Vous êtes indisponible : passez disponible pour recevoir des demandes proches.'
-              : 'Enregistrez votre position pour voir les demandes autour de vous.'}
+            {!disponible ? t('tech.alerteIndispo') : t('tech.alertePosition')}
           </span>
           <button
             type="button"
             className="btn vert petit"
             onClick={() => changerOnglet('position')}
           >
-            {!disponible ? 'Passer disponible' : 'Enregistrer ma position'}
+            {!disponible ? t('tech.passerDisponible') : t('tech.enregistrerPosition')}
           </button>
         </p>
       ) : null}
 
-      <div className="onglets" role="tablist" aria-label="Sections de l’espace technicien">
+      <div className="onglets" role="tablist" aria-label={t('tech.sections')}>
         <button
           role="tab"
           aria-selected={onglet === 'recherche'}
           className={`onglet vert ${onglet === 'recherche' ? 'actif' : ''}`}
           onClick={() => changerOnglet('recherche')}
         >
-          {Icone.radar(18)} Demandes proches
+          {Icone.radar(18)} {t('nav.demandesProches')}
         </button>
         <button
           role="tab"
@@ -102,7 +100,7 @@ export default function TechnicienSpace() {
           className={`onglet vert ${onglet === 'missions' ? 'actif' : ''}`}
           onClick={() => changerOnglet('missions')}
         >
-          {Icone.mission(18)} Mes missions
+          {Icone.mission(18)} {t('nav.mesMissions')}
         </button>
         <button
           role="tab"
@@ -110,7 +108,7 @@ export default function TechnicienSpace() {
           className={`onglet vert ${onglet === 'position' ? 'actif' : ''}`}
           onClick={() => changerOnglet('position')}
         >
-          {Icone.navigation(18)} Position et disponibilité
+          {Icone.navigation(18)} {t('nav.positionDispo')}
         </button>
       </div>
 
@@ -137,6 +135,7 @@ export default function TechnicienSpace() {
 }
 
 function OngletRecherche({ disponible, location, allerPosition, onPrise }) {
+  const { t, langue } = useLangue();
   const toast = useToast();
   const [rayon, setRayon] = useState(10);
   const [resultats, setResultats] = useState([]);
@@ -176,7 +175,7 @@ function OngletRecherche({ disponible, location, allerPosition, onPrise }) {
         method: 'PATCH',
         body: { rayon },
       });
-      toast.succes('Intervention prise en charge. Retrouvez-la dans « Mes missions ».');
+      toast.succes(t('recherche.priseToast'));
       setAConfirmer(null);
       onPrise();
       rechercher();
@@ -195,7 +194,7 @@ function OngletRecherche({ disponible, location, allerPosition, onPrise }) {
     <div className="grille-60">
       <div>
         <h2 className="titre-section" style={{ marginTop: 0 }}>
-          Demandes à proximité
+          {t('recherche.titre')}
           {rechercheFaite && !erreur ? <span className="compte vert">{resultats.length}</span> : null}
         </h2>
 
@@ -207,9 +206,9 @@ function OngletRecherche({ disponible, location, allerPosition, onPrise }) {
           }}
         >
           <div className="rangee" style={{ justifyContent: 'space-between' }}>
-            <label style={{ margin: 0 }}>Rayon de recherche (0,1 à 50 km)</label>
+            <label style={{ margin: 0 }}>{t('recherche.rayon')}</label>
             <span className="rayon-valeur">
-              {formaterDistance(rayon)} <small>km</small>
+              {formaterDistance(rayon, langue)} <small>{t('commun.km')}</small>
             </span>
           </div>
           <div className="curseur-zone">
@@ -222,7 +221,7 @@ function OngletRecherche({ disponible, location, allerPosition, onPrise }) {
               value={rayon}
               style={{ '--rempli': remplissage }}
               onChange={(e) => setRayon(Number(e.target.value))}
-              aria-label="Rayon de recherche en kilomètres"
+              aria-label={t('recherche.rayonAria')}
             />
           </div>
           <div className="puces" style={{ margin: '10px 0 4px' }}>
@@ -236,21 +235,20 @@ function OngletRecherche({ disponible, location, allerPosition, onPrise }) {
                   rechercher(r);
                 }}
               >
-                {r} km
+                {r} {t('commun.km')}
               </button>
             ))}
           </div>
           <div className="groupe-boutons">
             <button type="submit" className="btn vert plein" disabled={chargement}>
               {chargement ? <span className="spinner" /> : Icone.recherche(17)}
-              {chargement ? 'Recherche…' : 'Rechercher'}
+              {chargement ? t('recherche.enCours') : t('recherche.bouton')}
             </button>
           </div>
           <p className="aide">
             {Icone.info(15)}
             <span>
-              Jusqu’à 5 demandes ouvertes, de la plus proche à la plus éloignée. Seul le nom du
-              site, le secteur et la distance sont affichés avant la prise en charge.
+              {t('recherche.aide')}
             </span>
           </p>
         </form>
@@ -265,16 +263,12 @@ function OngletRecherche({ disponible, location, allerPosition, onPrise }) {
           <EtatVide
             vert
             icone={Icone.radar(34)}
-            titre="Aucune demande ouverte dans ce rayon."
-            texte={
-              !disponible
-                ? 'Passez disponible et vérifiez votre position, puis relancez la recherche.'
-                : 'Élargissez le rayon de recherche pour voir plus de demandes autour de vous.'
-            }
+            titre={t('recherche.videTitre')}
+            texte={!disponible ? t('recherche.videIndispo') : t('recherche.videElargir')}
             action={
               !disponible ? (
                 <button type="button" className="btn vert" onClick={allerPosition}>
-                  {Icone.navigation(17)} Passer disponible
+                  {Icone.navigation(17)} {t('tech.passerDisponible')}
                 </button>
               ) : (
                 <button
@@ -285,7 +279,7 @@ function OngletRecherche({ disponible, location, allerPosition, onPrise }) {
                     rechercher(50);
                   }}
                 >
-                  {Icone.radar(17)} Élargir à 50 km
+                  {Icone.radar(17)} {t('recherche.elargir50')}
                 </button>
               )
             }
@@ -296,8 +290,8 @@ function OngletRecherche({ disponible, location, allerPosition, onPrise }) {
               <li key={r._id} className="carte-item carte-demande" style={{ '--i': i }}>
                 <div className="distance-bloc">
                   {Icone.epingle(20)}
-                  <span className="valeur">{formaterDistance(r.distanceKm)}</span>
-                  <span className="unite">km</span>
+                  <span className="valeur">{formaterDistance(r.distanceKm, langue)}</span>
+                  <span className="unite">{t('commun.km')}</span>
                 </div>
                 <div className="corps">
                   <h3>
@@ -309,7 +303,7 @@ function OngletRecherche({ disponible, location, allerPosition, onPrise }) {
                   </div>
                   <p className="meta">{r.description}</p>
                   <p className="meta">
-                    {Icone.calendrier(15)} Signalée le {formaterDate(r.createdAt)}
+                    {Icone.calendrier(15)} {t('interv.signaleeLe', { date: formaterDate(r.createdAt, langue) })}
                   </p>
                   <div className="groupe-boutons">
                     <button
@@ -317,7 +311,7 @@ function OngletRecherche({ disponible, location, allerPosition, onPrise }) {
                       className="btn vert"
                       onClick={() => setAConfirmer(r)}
                     >
-                      {Icone.main(18)} Prendre en charge
+                      {Icone.main(18)} {t('recherche.prendre')}
                     </button>
                   </div>
                 </div>
@@ -328,13 +322,13 @@ function OngletRecherche({ disponible, location, allerPosition, onPrise }) {
       </div>
 
       <div>
-        <h2 className="titre-section" style={{ marginTop: 0 }}>Carte</h2>
+        <h2 className="titre-section" style={{ marginTop: 0 }}>{t('recherche.carte')}</h2>
         <GeoMap
           centre={positionTech || [32.25, -8.53]}
           marqueurs={resultats.map((r) => ({
             id: r._id,
             position: versLeaflet(r.location),
-            popup: `${r.titre} — ${formaterDistance(r.distanceKm)} km`,
+            popup: `${r.titre} — ${formaterDistance(r.distanceKm, langue)} ${t('commun.km')}`,
             variante: 'ambre',
           }))}
           positionTechnicien={positionTech}
@@ -342,20 +336,24 @@ function OngletRecherche({ disponible, location, allerPosition, onPrise }) {
         />
         <p className="aide" style={{ marginTop: 10 }}>
           {Icone.info(15)}
-          <span>Le point vert animé, c’est vous. Les épingles orange sont les demandes ouvertes.</span>
+          <span>{t('recherche.carteAide')}</span>
         </p>
       </div>
 
       <ModaleConfirmation
         ouverte={Boolean(aConfirmer)}
         vert
-        titre="Prendre en charge cette intervention ?"
+        titre={t('recherche.confirmerTitre')}
         texte={
           aConfirmer
-            ? `« ${aConfirmer.titre} » (${aConfirmer.nomSite}, à ${formaterDistance(aConfirmer.distanceKm)} km) vous sera affectée. Vous pourrez ensuite la démarrer depuis « Mes missions ».`
+            ? t('recherche.confirmerTexte', {
+                titre: aConfirmer.titre,
+                site: aConfirmer.nomSite,
+                distance: formaterDistance(aConfirmer.distanceKm, langue),
+              })
             : ''
         }
-        libelleConfirmer="Prendre en charge"
+        libelleConfirmer={t('recherche.prendre')}
         enCours={priseEnCours}
         onConfirmer={confirmerPrise}
         onAnnuler={() => setAConfirmer(null)}
@@ -365,6 +363,7 @@ function OngletRecherche({ disponible, location, allerPosition, onPrise }) {
 }
 
 function OngletMissions({ onChangement }) {
+  const { t, langue } = useLangue();
   const toast = useToast();
   const [missions, setMissions] = useState([]);
   const [chargement, setChargement] = useState(true);
@@ -398,7 +397,7 @@ function OngletMissions({ onChangement }) {
         method: 'PATCH',
         body: { statut: aConfirmer.statut },
       });
-      toast.succes(aConfirmer.statut === 'terminee' ? 'Mission terminée.' : 'Mission démarrée.');
+      toast.succes(aConfirmer.statut === 'terminee' ? t('missions.termineeToast') : t('missions.demarreeToast'));
       setAConfirmer(null);
       charger();
       onChangement();
@@ -413,7 +412,7 @@ function OngletMissions({ onChangement }) {
   if (chargement) {
     return (
       <>
-        <span className="sr-only">Chargement de vos missions…</span>
+        <span className="sr-only">{t('missions.chargement')}</span>
         <Squelettes nombre={3} />
       </>
     );
@@ -435,8 +434,8 @@ function OngletMissions({ onChangement }) {
       <p className="meta">
         {Icone.calendrier(15)}{' '}
         {terminee
-          ? `Clôturée le ${formaterDate(m.dateCloture)}`
-          : `Signalée le ${formaterDate(m.createdAt)}`}
+          ? t('missions.clotureeLe', { date: formaterDate(m.dateCloture, langue) })
+          : t('interv.signaleeLe', { date: formaterDate(m.createdAt, langue) })}
       </p>
       <div className="groupe-boutons">
         {m.statut === 'affectee' ? (
@@ -447,13 +446,13 @@ function OngletMissions({ onChangement }) {
               setAConfirmer({
                 mission: m,
                 statut: 'en_cours',
-                question: 'Démarrer cette mission ?',
-                texte: `« ${m.titre} » passera en cours. Le client verra que vous avez commencé.`,
-                libelle: 'Démarrer la mission',
+                question: t('missions.demarrerQuestion'),
+                texte: t('missions.demarrerTexte', { titre: m.titre }),
+                libelle: t('missions.demarrer'),
               })
             }
           >
-            {Icone.lecture(17)} Démarrer la mission
+            {Icone.lecture(17)} {t('missions.demarrer')}
           </button>
         ) : null}
         {m.statut === 'en_cours' ? (
@@ -464,17 +463,17 @@ function OngletMissions({ onChangement }) {
               setAConfirmer({
                 mission: m,
                 statut: 'terminee',
-                question: 'Terminer cette mission ?',
-                texte: `« ${m.titre} » sera clôturée et vous redeviendrez libre pour une nouvelle demande.`,
-                libelle: 'Terminer la mission',
+                question: t('missions.terminerQuestion'),
+                texte: t('missions.terminerTexte', { titre: m.titre }),
+                libelle: t('missions.terminer'),
               })
             }
           >
-            {Icone.drapeau(17)} Terminer la mission
+            {Icone.drapeau(17)} {t('missions.terminer')}
           </button>
         ) : null}
         <Link to={`/interventions/${m._id}`} className="btn secondaire vert">
-          Voir le détail
+          {t('commun.voirDetail')}
         </Link>
       </div>
     </li>
@@ -487,28 +486,28 @@ function OngletMissions({ onChangement }) {
       ) : null}
 
       <h2 className="titre-section" style={{ marginTop: 0 }}>
-        Missions actives <span className="compte vert">{actives.length}</span>
+        {t('missions.actives')} <span className="compte vert">{actives.length}</span>
       </h2>
       {actives.length === 0 ? (
         <EtatVide
           vert
           icone={Icone.mission(34)}
-          titre="Aucune mission active."
-          texte="Recherchez une demande proche pour en prendre une."
+          titre={t('missions.aucuneActive')}
+          texte={t('missions.aucuneActiveTexte')}
         />
       ) : (
         <ul className="liste">{actives.map((m, i) => carteMission(m, i))}</ul>
       )}
 
       <h2 className="titre-section">
-        Missions terminées <span className="compte vert">{terminees.length}</span>
+        {t('missions.terminees')} <span className="compte vert">{terminees.length}</span>
       </h2>
       {terminees.length === 0 ? (
         <EtatVide
           vert
           icone={Icone.cocheCercle(34)}
-          titre="Aucune mission terminée."
-          texte="Vos missions clôturées apparaîtront ici, avec leur date de clôture."
+          titre={t('missions.aucuneTerminee')}
+          texte={t('missions.aucuneTermineeTexte')}
         />
       ) : (
         <ul className="liste">{terminees.map((m, i) => carteMission(m, i, true))}</ul>
@@ -519,7 +518,7 @@ function OngletMissions({ onChangement }) {
         vert
         titre={aConfirmer?.question || ''}
         texte={aConfirmer?.texte || ''}
-        libelleConfirmer={aConfirmer?.libelle || 'Confirmer'}
+        libelleConfirmer={aConfirmer?.libelle || t('commun.confirmer')}
         enCours={actionEnCours}
         onConfirmer={confirmer}
         onAnnuler={() => setAConfirmer(null)}
@@ -529,6 +528,7 @@ function OngletMissions({ onChangement }) {
 }
 
 function OngletPosition({ disponibleInitial, locationInitiale, onProfil }) {
+  const { t, langue } = useLangue();
   const { utilisateur } = useAuth();
   const toast = useToast();
   const [disponible, setDisponible] = useState(disponibleInitial);
@@ -544,19 +544,19 @@ function OngletPosition({ disponibleInitial, locationInitiale, onProfil }) {
   const geolocaliser = () => {
     setMessageGeo('');
     if (!navigator.geolocation) {
-      setMessageGeo("La géolocalisation n'est pas disponible sur ce navigateur : cliquez sur la carte.");
+      setMessageGeo(t('position.geoIndisponible'));
       return;
     }
     navigator.geolocation.getCurrentPosition(
       (pos) => setPosition([pos.coords.latitude, pos.coords.longitude]),
-      () => setMessageGeo("Autorisation refusée : cliquez sur la carte pour choisir votre position manuellement."),
+      () => setMessageGeo(t('position.geoRefusee')),
       { timeout: 10000 }
     );
   };
 
   const enregistrerPosition = async () => {
     if (!position) {
-      setErreur('Choisissez d’abord votre position (géolocalisation ou clic sur la carte).');
+      setErreur(t('position.errChoisir'));
       return;
     }
     setErreur('');
@@ -564,7 +564,7 @@ function OngletPosition({ disponibleInitial, locationInitiale, onProfil }) {
     try {
       const location = { type: 'Point', coordinates: [position[1], position[0]] };
       await api('/techniciens/me/position', { method: 'PATCH', body: { location } });
-      toast.succes('Position enregistrée.');
+      toast.succes(t('position.enregistreeToast'));
       setDateMaj(new Date().toISOString());
       onProfil({ location });
     } catch (err) {
@@ -585,7 +585,7 @@ function OngletPosition({ disponibleInitial, locationInitiale, onProfil }) {
         method: 'PATCH',
         body: { disponible: nouvelle },
       });
-      toast.succes(nouvelle ? 'Vous êtes maintenant disponible.' : 'Vous êtes maintenant indisponible.');
+      toast.succes(nouvelle ? t('position.dispoToast') : t('position.indispoToast'));
       onProfil({ disponible: nouvelle });
     } catch (err) {
       setDisponible(!nouvelle);
@@ -598,13 +598,13 @@ function OngletPosition({ disponibleInitial, locationInitiale, onProfil }) {
   return (
     <div className="grille-60">
       <div className="panneau">
-        <h2 className="titre-section" style={{ marginTop: 0 }}>Disponibilité</h2>
+        <h2 className="titre-section" style={{ marginTop: 0 }}>{t('position.disponibilite')}</h2>
         <div className="ligne-disponibilite">
           <button
             type="button"
             role="switch"
             aria-checked={disponible}
-            aria-label={disponible ? 'Passer indisponible' : 'Passer disponible'}
+            aria-label={disponible ? t('tech.passerIndisponible') : t('tech.passerDisponible')}
             className={`interrupteur ${disponible ? 'actif' : ''}`}
             onClick={changerDisponibilite}
           >
@@ -613,37 +613,35 @@ function OngletPosition({ disponibleInitial, locationInitiale, onProfil }) {
           <div>
             <p className={`statut-dispo ${disponible ? 'actif' : ''}`} style={{ margin: 0 }}>
               <span className="point" />
-              {disponible ? 'Disponible' : 'Indisponible'}
+              {disponible ? t('tech.disponible') : t('tech.indisponible')}
             </p>
             <p className="meta" style={{ margin: '3px 0 0' }}>
-              Statut actuel : <strong>{disponible ? 'Disponible' : 'Indisponible'}</strong>
+              {t('position.statutActuel')} <strong>{disponible ? t('tech.disponible') : t('tech.indisponible')}</strong>
             </p>
           </div>
           <button
             type="button"
             className={`btn ${disponible ? 'secondaire vert' : 'vert'}`}
-            style={{ marginLeft: 'auto' }}
+            style={{ marginInlineStart: 'auto' }}
             onClick={changerDisponibilite}
             disabled={basculeEnCours}
           >
-            {disponible ? 'Passer indisponible' : 'Passer disponible'}
+            {disponible ? t('tech.passerIndisponible') : t('tech.passerDisponible')}
           </button>
         </div>
         <p className="aide" style={{ marginTop: 14 }}>
           {Icone.info(15)}
           <span>
-            Pour chercher ou prendre une demande, vous devez être disponible, avoir une position
-            enregistrée et n’avoir aucune mission active. Une indisponibilité n’interrompt pas une
-            mission déjà prise.
+            {t('position.aide')}
           </span>
         </p>
 
-        <h2 className="titre-section">Dernière position</h2>
+        <h2 className="titre-section">{t('position.derniere')}</h2>
         <p className="meta">
           {Icone.horloge(15)}{' '}
           {dateMaj
-            ? `Mise à jour le ${formaterDate(dateMaj)}`
-            : 'Aucune position enregistrée.'}
+            ? t('position.miseAJourLe', { date: formaterDate(dateMaj, langue) })
+            : t('position.aucune')}
         </p>
         {erreur ? (
           <p className="erreur">{Icone.alerte(19)}<span>{erreur}</span></p>
@@ -653,7 +651,7 @@ function OngletPosition({ disponibleInitial, locationInitiale, onProfil }) {
         ) : null}
         <div className="groupe-boutons">
           <button type="button" className="btn secondaire vert" onClick={geolocaliser}>
-            {Icone.navigation(17)} Me géolocaliser
+            {Icone.navigation(17)} {t('position.geolocaliser')}
           </button>
           <button
             type="button"
@@ -662,15 +660,15 @@ function OngletPosition({ disponibleInitial, locationInitiale, onProfil }) {
             onClick={enregistrerPosition}
           >
             {enregistrement ? <span className="spinner" /> : Icone.epingle(17)}
-            {enregistrement ? 'Enregistrement…' : 'Enregistrer cette position'}
+            {enregistrement ? t('position.enregistrement') : t('position.enregistrer')}
           </button>
         </div>
         <p className="aide">
           {Icone.info(15)}
           <span>
             {position
-              ? `Position choisie : ${position[0].toFixed(4)}, ${position[1].toFixed(4)}`
-              : 'Cliquez sur la carte pour choisir votre position.'}
+              ? t('position.choisie', { lat: position[0].toFixed(4), lng: position[1].toFixed(4) })
+              : t('position.cliquez')}
           </span>
         </p>
       </div>

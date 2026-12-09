@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
+import { useLangue } from '../i18n';
 
 /** Épingle animée (divIcon) — variantes : bleu (défaut), vert, ambre. */
 function iconePin(variante = '') {
@@ -57,8 +58,9 @@ export default function GeoMap({
   onPick = null,
   hauteur = 380,
 }) {
+  const { t } = useLangue();
   return (
-    <div className="carte" style={{ height: hauteur }}>
+    <div className="carte" style={{ height: hauteur }} dir="ltr">
       <MapContainer center={centre} zoom={zoom} style={{ height: '100%', width: '100%' }}>
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -73,12 +75,12 @@ export default function GeoMap({
         ))}
         {positionTechnicien ? (
           <Marker position={positionTechnicien} icon={iconeTechnicien}>
-            <Popup>Ma position</Popup>
+            <Popup>{t('carte.maPosition')}</Popup>
           </Marker>
         ) : null}
         {selection ? (
           <Marker position={selection} icon={iconePin('vert')}>
-            <Popup>Position sélectionnée</Popup>
+            <Popup>{t('carte.positionSelectionnee')}</Popup>
           </Marker>
         ) : null}
       </MapContainer>
@@ -88,7 +90,7 @@ export default function GeoMap({
             strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="3" />
           </svg>
-          Cliquez sur la carte pour choisir la position.
+          {t('carte.cliquez')}
         </p>
       ) : null}
     </div>

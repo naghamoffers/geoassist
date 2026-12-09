@@ -1,7 +1,7 @@
 import {
   createContext, useCallback, useContext, useEffect, useRef, useState,
 } from 'react';
-import { LIBELLES_STATUT } from '../api/client';
+import { useLangue } from '../i18n';
 
 /* ============================================================
    Icônes SVG (style trait, dessinées à la main — aucun emoji)
@@ -157,10 +157,12 @@ export function initiales(nom) {
 
 /** Badge de statut avec point coloré animé. */
 export function BadgeStatut({ statut }) {
+  const { t } = useLangue();
+  const libelle = t(`statut.${statut}`);
   return (
     <span className={`badge badge-${statut}`}>
       <span className="point" />
-      {LIBELLES_STATUT[statut] || statut}
+      {libelle.startsWith('statut.') ? statut : libelle}
     </span>
   );
 }
@@ -194,8 +196,9 @@ export function CompteurAnime({ valeur, duree = 900 }) {
 
 /** Squelettes de chargement (cartes fantômes miroitantes). */
 export function Squelettes({ nombre = 3 }) {
+  const { t } = useLangue();
   return (
-    <div aria-label="Chargement…" role="status">
+    <div aria-label={t('commun.chargement')} role="status">
       {Array.from({ length: nombre }).map((_, i) => (
         <div className="squelette" key={i}>
           <div className="barre" style={{ width: '46%' }} />
@@ -225,6 +228,7 @@ export function EtatVide({ icone, titre, texte, action, vert = false }) {
 const ToastContext = createContext(null);
 
 export function ToastProvider({ children }) {
+  const { t } = useLangue();
   const [toasts, setToasts] = useState([]);
   const compteur = useRef(0);
 
@@ -258,7 +262,7 @@ export function ToastProvider({ children }) {
               {t.type === 'erreur' ? Icone.alerte(16) : Icone.coche(15)}
             </span>
             <span>{t.message}</span>
-            <button type="button" className="fermer-toast" aria-label="Fermer" onClick={() => fermer(t.id)}>
+            <button type="button" className="fermer-toast" aria-label={t('commun.fermer')} onClick={() => fermer(t.id)}>
               {Icone.croix(14)}
             </button>
           </div>
@@ -276,9 +280,10 @@ export function useToast() {
    Fenêtre de confirmation animée (remplace window.confirm)
    ============================================================ */
 export function ModaleConfirmation({
-  ouverte, titre, texte, libelleConfirmer = 'Confirmer', vert = false,
+  ouverte, titre, texte, libelleConfirmer, vert = false,
   enCours = false, onConfirmer, onAnnuler,
 }) {
+  const { t } = useLangue();
   useEffect(() => {
     if (!ouverte) return undefined;
     const touche = (e) => { if (e.key === 'Escape') onAnnuler(); };
@@ -301,7 +306,7 @@ export function ModaleConfirmation({
         <p>{texte}</p>
         <div className="actions">
           <button type="button" className="btn secondaire" onClick={onAnnuler} disabled={enCours}>
-            Annuler
+            {t('commun.annuler')}
           </button>
           <button
             type="button"
@@ -311,7 +316,7 @@ export function ModaleConfirmation({
             autoFocus
           >
             {enCours ? <span className="spinner" /> : null}
-            {libelleConfirmer}
+            {libelleConfirmer || t('commun.confirmer')}
           </button>
         </div>
       </div>
@@ -320,7 +325,7 @@ export function ModaleConfirmation({
 }
 
 /** Petit utilitaire : format français d'une distance (9.35 → 9,35). */
-export function formaterDistance(km) {
+export function formaterDistance(km, langue = 'fr') {
   if (km === null || km === undefined) return '—';
-  return String(km).replace('.', ',');
+  return langue === 'ar' ? String(km) : String(km).replace('.', ',');
 }

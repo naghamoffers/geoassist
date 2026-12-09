@@ -1,20 +1,20 @@
 // Base de l'API.
 // - En développement local : '/api' (le proxy Vite relaie vers le backend, port 5000).
-// - En production (frontend déployé, ex. Render) : VITE_API_URL contient
-//   l'URL complète de l'API, ex. https://geoassist-backend.onrender.com/api
+// - En production (frontend déployé, ex. Vercel) : VITE_API_URL contient
+//   l'URL complète de l'API, ex. https://geoassist-backend.vercel.app/api
 const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
 
 function getToken() {
   return localStorage.getItem('geoassist_token');
 }
 
-/** Appels à l'API avec le JWT ; lève une erreur avec le message du serveur. */
-export async function api(path, { method = 'GET', body, token } = {}) {
+async function appelUnique(path, { method, body, token }) {
+  const jeton = token || getToken();
   const res = await fetch(`${API_BASE}${path}`, {
     method,
     headers: {
       'Content-Type': 'application/json',
-      ...(token || getToken() ? { Authorization: `Bearer ${token || getToken()}` } : {}),
+      ...(jeton ? { Authorization: `Bearer ${jeton}` } : {}),
     },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
@@ -27,7 +27,25 @@ export async function api(path, { method = 'GET', body, token } = {}) {
   return data;
 }
 
-/** Libellés français des statuts du cycle de vie. */
+/**
+ * Appels à l'API avec le JWT ; lève une erreur avec le message du serveur.
+ * Un GET qui reçoit 401 est réessayé une fois après une courte pause :
+ * cela couvre la course au démarrage (session en cours de restauration
+ * ou jeton fraîchement enregistré) qui affichait « Session absente ».
+ */
+export async function api(path, { method = 'GET', body, token } = {}) {
+  try {
+    return await appelUnique(path, { method, body, token });
+  } catch (err) {
+    if (method === 'GET' && err.status === 401 && getToken()) {
+      await new Promise((resoudre) => setTimeout(resoudre, 450));
+      return appelUnique(path, { method, body, token });
+    }
+    throw err;
+  }
+}
+
+/** Libellés français des statuts (compatibilité ; l'UI utilise t('statut.…')). */
 export const LIBELLES_STATUT = {
   a_prendre: 'À prendre en charge',
   affectee: 'Affectée',
@@ -35,9 +53,9 @@ export const LIBELLES_STATUT = {
   terminee: 'Terminée',
 };
 
-export function formaterDate(iso) {
+export function formaterDate(iso, langue = 'fr') {
   if (!iso) return '—';
-  return new Date(iso).toLocaleString('fr-FR', {
+  return new Date(iso).toLocaleString(langue === 'ar' ? 'ar-MA-u-nu-latn' : 'fr-FR', {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',

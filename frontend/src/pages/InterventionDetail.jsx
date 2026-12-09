@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { api, LIBELLES_STATUT, formaterDate } from '../api/client';
+import { api, formaterDate } from '../api/client';
+import { useLangue } from '../i18n';
 import { useAuth } from '../context/AuthContext';
 import GeoMap from '../components/GeoMap';
 import {
@@ -17,6 +18,7 @@ const ETAPES_CYCLE = [
 ];
 
 export default function InterventionDetail() {
+  const { t, langue } = useLangue();
   const { id } = useParams();
   const { utilisateur } = useAuth();
   const toast = useToast();
@@ -50,7 +52,7 @@ export default function InterventionDetail() {
     e.preventDefault();
     setErreur('');
     if (!note.trim()) {
-      setErreurNote('Écrivez une observation avant de l’ajouter au journal.');
+      setErreurNote(t('detail.errNoteVide'));
       return;
     }
     setErreurNote('');
@@ -62,7 +64,7 @@ export default function InterventionDetail() {
       });
       setIntervention(res.intervention);
       setNote('');
-      toast.succes('Note ajoutée au journal.');
+      toast.succes(t('detail.noteAjoutee'));
     } catch (err) {
       setErreur(err.message);
     } finally {
@@ -80,7 +82,7 @@ export default function InterventionDetail() {
         body: { statut: aConfirmer.statut },
       });
       setIntervention(res.intervention);
-      toast.succes(aConfirmer.statut === 'terminee' ? 'Mission terminée.' : 'Mission démarrée.');
+      toast.succes(aConfirmer.statut === 'terminee' ? t('missions.termineeToast') : t('missions.demarreeToast'));
       setAConfirmer(null);
     } catch (err) {
       setErreur(err.message);
@@ -93,7 +95,7 @@ export default function InterventionDetail() {
   if (chargement) {
     return (
       <>
-        <span className="sr-only">Chargement de l’intervention…</span>
+        <span className="sr-only">{t('detail.chargement')}</span>
         <Squelettes nombre={3} />
       </>
     );
@@ -102,11 +104,11 @@ export default function InterventionDetail() {
     return (
       <EtatVide
         icone={Icone.alerte(34)}
-        titre="Impossible d’afficher cette intervention"
+        titre={t('detail.impossible')}
         texte={erreur}
         action={
           <button type="button" className="btn" onClick={charger}>
-            Réessayer
+            {t('detail.reessayer')}
           </button>
         }
       />
@@ -116,8 +118,8 @@ export default function InterventionDetail() {
     return (
       <EtatVide
         icone={Icone.recherche(34)}
-        titre="Intervention introuvable."
-        texte="Elle a peut-être été supprimée ou le lien est incorrect."
+        titre={t('detail.introuvable')}
+        texte={t('detail.introuvableTexte')}
       />
     );
   }
@@ -130,7 +132,7 @@ export default function InterventionDetail() {
   return (
     <div>
       <Link to={utilisateur?.role === 'client' ? '/client' : '/technicien'} className="lien-retour">
-        {Icone.flecheRetour(17)} Retour
+        {Icone.flecheRetour(17)} {t('commun.retour')}
       </Link>
 
       <section className="hero-intervention">
@@ -144,17 +146,17 @@ export default function InterventionDetail() {
         <h1>{intervention.titre}</h1>
         <p className="description">{intervention.description}</p>
         <p className="meta">
-          {Icone.personne(15)} Client : {intervention.client?.nom}
-          {' · '}Signalée le {formaterDate(intervention.createdAt)}
+          {Icone.personne(15)} {t('detail.client', { nom: intervention.client?.nom })}
+          {' · '}{t('detail.signaleeLe', { date: formaterDate(intervention.createdAt, langue) })}
           {intervention.technicien
-            ? ` · Technicien : ${intervention.technicien.nom}`
-            : ' · Aucun technicien affecté'}
+            ? ` · ${t('detail.technicien', { nom: intervention.technicien.nom })}`
+            : ` · ${t('detail.aucunTechnicien')}`}
           {intervention.dateCloture
-            ? ` · Clôturée le ${formaterDate(intervention.dateCloture)}`
+            ? ` · ${t('detail.clotureeLe', { date: formaterDate(intervention.dateCloture, langue) })}`
             : ''}
         </p>
 
-        <div className="progression" aria-label="Avancement de l’intervention">
+        <div className="progression" aria-label={t('detail.avancement')}>
           {ETAPES_CYCLE.map((etape, i) => (
             <div
               key={etape.statut}
@@ -163,7 +165,7 @@ export default function InterventionDetail() {
               <span className="rond">
                 {i < indexEtape ? Icone.coche(16) : etape.icone}
               </span>
-              <span className="libelle">{LIBELLES_STATUT[etape.statut]}</span>
+              <span className="libelle">{t(`statut.${etape.statut}`)}</span>
             </div>
           ))}
         </div>
@@ -175,9 +177,9 @@ export default function InterventionDetail() {
 
       <div className="grille-60">
         <div className="panneau">
-          <h2 className="titre-section" style={{ marginTop: 0 }}>Journal et historique</h2>
+          <h2 className="titre-section" style={{ marginTop: 0 }}>{t('detail.journalHistorique')}</h2>
 
-          <h3 style={{ margin: '6px 0 10px' }}>Historique des statuts</h3>
+          <h3 style={{ margin: '6px 0 10px' }}>{t('detail.historique')}</h3>
           <ul className="chronologie">
             {intervention.historique.map((h, i) => (
               <li
@@ -185,17 +187,17 @@ export default function InterventionDetail() {
                 className={h.statut === 'terminee' ? 'termine' : ''}
                 style={{ '--i': i }}
               >
-                <strong>{LIBELLES_STATUT[h.statut]}</strong> — {h.acteur?.nom || '—'}
+                <strong>{t(`statut.${h.statut}`)}</strong> — {h.acteur?.nom || '—'}
                 <br />
-                <span className="quand">{formaterDate(h.date)}</span>
+                <span className="quand">{formaterDate(h.date, langue)}</span>
               </li>
             ))}
           </ul>
 
-          <h3 style={{ margin: '22px 0 4px' }}>Notes ({intervention.notes.length})</h3>
+          <h3 style={{ margin: '22px 0 4px' }}>{t('detail.notes', { nombre: intervention.notes.length })}</h3>
           {intervention.notes.length === 0 ? (
             <p className="meta" style={{ padding: '10px 0' }}>
-              Aucune note pour le moment.
+              {t('detail.aucuneNote')}
             </p>
           ) : (
             intervention.notes.map((n, i) => (
@@ -208,7 +210,7 @@ export default function InterventionDetail() {
                 <div className="bulle">
                   <p>{n.texte}</p>
                   <p className="meta">
-                    {n.auteur?.nom || '—'} · {formaterDate(n.date)}
+                    {n.auteur?.nom || '—'} · {formaterDate(n.date, langue)}
                   </p>
                 </div>
               </div>
@@ -217,35 +219,35 @@ export default function InterventionDetail() {
 
           {estOuverte ? (
             <form className="formulaire" onSubmit={ajouterNote} noValidate style={{ marginTop: 18 }}>
-              <label>Ajouter une observation (1 à 1000 caractères)</label>
+              <label>{t('detail.ajouterObservation')}</label>
               <textarea
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Ex. : Je passe demain matin avec la pièce de rechange…"
+                placeholder={t('detail.notePlaceholder')}
                 maxLength={1000}
                 className={erreurNote ? 'invalide' : ''}
               />
               <p className={`compteur-caracteres ${note.length > 900 ? 'presque' : ''}`}>
-                {note.length}/1000 caractères
+                {note.length}/1000 {t('commun.caracteres')}
               </p>
               {erreurNote ? <p className="erreur-champ">{erreurNote}</p> : null}
               <div className="groupe-boutons">
                 <button type="submit" className="btn" disabled={envoiNote}>
                   {envoiNote ? <span className="spinner" /> : Icone.envoi(16)}
-                  {envoiNote ? 'Ajout…' : 'Ajouter la note'}
+                  {envoiNote ? t('detail.ajout') : t('detail.ajouterNote')}
                 </button>
               </div>
             </form>
           ) : (
             <p className="alerte">
               {Icone.info(19)}
-              <span>Intervention clôturée : le journal reste consultable, sans nouvelle note.</span>
+              <span>{t('detail.clotureeJournal')}</span>
             </p>
           )}
         </div>
 
         <div>
-          <h2 className="titre-section" style={{ marginTop: 0 }}>Localisation</h2>
+          <h2 className="titre-section" style={{ marginTop: 0 }}>{t('detail.localisation')}</h2>
           <GeoMap
             centre={versLeaflet(intervention.location)}
             marqueurs={[
@@ -258,7 +260,7 @@ export default function InterventionDetail() {
             hauteur={380}
           />
           <p className="meta" style={{ marginTop: 12 }}>
-            {Icone.epingle(15)} Adresse du site : {intervention.site?.adresse}
+            {Icone.epingle(15)} {t('detail.adresseSite', { adresse: intervention.site?.adresse })}
           </p>
         </div>
       </div>
@@ -267,12 +269,12 @@ export default function InterventionDetail() {
         <div className="barre-action">
           <span className="texte">
             {intervention.statut === 'affectee'
-              ? 'Prêt à commencer ?'
-              : 'Le travail est terminé ?'}
+              ? t('detail.pretCommencer')
+              : t('detail.travailTermine')}
             <small>
               {intervention.statut === 'affectee'
-                ? 'Démarrez la mission quand vous êtes sur place.'
-                : 'Clôturez la mission pour redevenir libre.'}
+                ? t('detail.demarrerQuand')
+                : t('detail.cloturerLibre')}
             </small>
           </span>
           {intervention.statut === 'affectee' ? (
@@ -282,13 +284,13 @@ export default function InterventionDetail() {
               onClick={() =>
                 setAConfirmer({
                   statut: 'en_cours',
-                  question: 'Démarrer cette mission ?',
-                  texte: 'L’intervention passera « En cours » et le client le verra dans son suivi.',
-                  libelle: 'Démarrer la mission',
+                  question: t('detail.demarrerQuestion'),
+                  texte: t('detail.demarrerTexte'),
+                  libelle: t('missions.demarrer'),
                 })
               }
             >
-              {Icone.lecture(17)} Démarrer la mission
+              {Icone.lecture(17)} {t('missions.demarrer')}
             </button>
           ) : null}
           {intervention.statut === 'en_cours' ? (
@@ -298,13 +300,13 @@ export default function InterventionDetail() {
               onClick={() =>
                 setAConfirmer({
                   statut: 'terminee',
-                  question: 'Terminer cette mission ?',
-                  texte: 'L’intervention sera clôturée avec la date du jour. Le journal restera consultable.',
-                  libelle: 'Terminer la mission',
+                  question: t('detail.terminerQuestion'),
+                  texte: t('detail.terminerTexte'),
+                  libelle: t('missions.terminer'),
                 })
               }
             >
-              {Icone.drapeau(17)} Terminer la mission
+              {Icone.drapeau(17)} {t('missions.terminer')}
             </button>
           ) : null}
         </div>
@@ -315,7 +317,7 @@ export default function InterventionDetail() {
         vert
         titre={aConfirmer?.question || ''}
         texte={aConfirmer?.texte || ''}
-        libelleConfirmer={aConfirmer?.libelle || 'Confirmer'}
+        libelleConfirmer={aConfirmer?.libelle || t('commun.confirmer')}
         enCours={actionEnCours}
         onConfirmer={confirmerStatut}
         onAnnuler={() => setAConfirmer(null)}

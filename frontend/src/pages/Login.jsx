@@ -2,16 +2,18 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Icone, initiales } from '../components/ui';
+import { useLangue } from '../i18n';
 
 const COMPTES_DEMO = [
-  { role: 'Cliente', nom: 'Sara Benali', email: 'sara.client@geoassist.ma', vert: false },
-  { role: 'Client', nom: 'Omar Idrissi', email: 'omar.client@geoassist.ma', vert: false },
-  { role: 'Technicien', nom: 'Yassine El Fassi', email: 'yassine.tech@geoassist.ma', vert: true },
-  { role: 'Technicien', nom: 'Karim Haddad', email: 'karim.tech@geoassist.ma', vert: true },
+  { role: 'role.cliente', nom: 'Sara Benali', email: 'sara.client@geoassist.ma', vert: false },
+  { role: 'role.client', nom: 'Omar Idrissi', email: 'omar.client@geoassist.ma', vert: false },
+  { role: 'role.technicien', nom: 'Yassine El Fassi', email: 'yassine.tech@geoassist.ma', vert: true },
+  { role: 'role.technicien', nom: 'Karim Haddad', email: 'karim.tech@geoassist.ma', vert: true },
 ];
 
 export default function Login() {
   const { connecter } = useAuth();
+  const { t } = useLangue();
   const naviguer = useNavigate();
   const [email, setEmail] = useState('');
   const [motDePasse, setMotDePasse] = useState('');
@@ -23,11 +25,11 @@ export default function Login() {
 
   const valider = () => {
     const erreurs = {};
-    if (!email.trim()) erreurs.email = 'Entrez votre adresse e-mail.';
+    if (!email.trim()) erreurs.email = t('connexion.errEmailVide');
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      erreurs.email = 'Cette adresse e-mail semble incomplète (ex. : nom@exemple.ma).';
+      erreurs.email = t('connexion.errEmailIncomplet');
     }
-    if (!motDePasse) erreurs.motDePasse = 'Entrez votre mot de passe.';
+    if (!motDePasse) erreurs.motDePasse = t('connexion.errMotDePasseVide');
     setErreursChamps(erreurs);
     return Object.keys(erreurs).length === 0;
   };
@@ -66,38 +68,35 @@ export default function Login() {
             <span>
               <span className="marque-nom">GeoAssist</span>
               <br />
-              <span className="marque-slogan">Interventions techniques de proximité</span>
+              <span className="marque-slogan">{t('marque.slogan')}</span>
             </span>
           </span>
           <h1>
-            Une panne&nbsp;? Un technicien est déjà{' '}
-            <span className="surligne">près de chez vous</span>.
+            {t('connexion.heroTitre1')}{' '}
+            <span className="surligne">{t('connexion.heroTitre2')}</span>
           </h1>
-          <p>
-            Signalez un problème sur vos sites, suivez son avancement en direct et laissez le
-            technicien le plus proche s’en charger.
-          </p>
+          <p>{t('connexion.heroTexte')}</p>
         </div>
         <div className="hero-atouts">
           <div className="atout" style={{ '--i': 0 }}>
             <span className="icone-atout">{Icone.cle(21)}</span>
             <span>
-              <strong>Signalez en 1 minute</strong>
-              <span>Choisissez le site, décrivez la panne, c’est envoyé.</span>
+              <strong>{t('connexion.atout1Titre')}</strong>
+              <span>{t('connexion.atout1Texte')}</span>
             </span>
           </div>
           <div className="atout vert" style={{ '--i': 1 }}>
             <span className="icone-atout">{Icone.radar(21)}</span>
             <span>
-              <strong>Techniciens à proximité</strong>
-              <span>Les demandes les plus proches arrivent en premier.</span>
+              <strong>{t('connexion.atout2Titre')}</strong>
+              <span>{t('connexion.atout2Texte')}</span>
             </span>
           </div>
           <div className="atout" style={{ '--i': 2 }}>
             <span className="icone-atout">{Icone.horloge(21)}</span>
             <span>
-              <strong>Suivi en temps réel</strong>
-              <span>Journal, historique et délais, tout est visible.</span>
+              <strong>{t('connexion.atout3Titre')}</strong>
+              <span>{t('connexion.atout3Texte')}</span>
             </span>
           </div>
         </div>
@@ -106,12 +105,12 @@ export default function Login() {
       <section className="connexion-zone">
         <div className="connexion-carte">
           <form className="formulaire panneau" onSubmit={soumettre} noValidate>
-            <h1>Connexion</h1>
+            <h1>{t('connexion.titre')}</h1>
             <p className="sous-titre" style={{ marginBottom: 8 }}>
-              Accédez à votre espace GeoAssist.
+              {t('connexion.sousTitre')}
             </p>
 
-            <label htmlFor="email">E-mail</label>
+            <label htmlFor="email">{t('connexion.email')}</label>
             <div className="champ">
               <span className="icone-champ">{Icone.enveloppe(19)}</span>
               <input
@@ -119,7 +118,7 @@ export default function Login() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="nom@exemple.ma"
+                placeholder={t('connexion.emailPlaceholder')}
                 autoComplete="username"
                 className={erreursChamps.email ? 'invalide' : ''}
                 aria-invalid={Boolean(erreursChamps.email)}
@@ -127,7 +126,7 @@ export default function Login() {
             </div>
             {erreursChamps.email ? <p className="erreur-champ">{erreursChamps.email}</p> : null}
 
-            <label htmlFor="motDePasse">Mot de passe</label>
+            <label htmlFor="motDePasse">{t('connexion.motDePasse')}</label>
             <div className="champ">
               <span className="icone-champ">{Icone.cadenas(19)}</span>
               <input
@@ -135,7 +134,7 @@ export default function Login() {
                 type="password"
                 value={motDePasse}
                 onChange={(e) => setMotDePasse(e.target.value)}
-                placeholder="Votre mot de passe"
+                placeholder={t('connexion.motDePassePlaceholder')}
                 autoComplete="current-password"
                 className={erreursChamps.motDePasse ? 'invalide' : ''}
                 aria-invalid={Boolean(erreursChamps.motDePasse)}
@@ -159,14 +158,14 @@ export default function Login() {
                 disabled={chargement}
               >
                 {chargement ? <span className="spinner" /> : null}
-                {chargement ? 'Connexion…' : 'Se connecter'}
+                {chargement ? t('connexion.enCours') : t('connexion.seConnecter')}
               </button>
             </div>
           </form>
 
           <div className="panneau comptes-demo">
-            <p className="titre-demo">Comptes de démonstration</p>
-            <p className="aide-demo">(mot de passe : demo1234) — cliquez pour remplir :</p>
+            <p className="titre-demo">{t('connexion.comptesDemo')}</p>
+            <p className="aide-demo">{t('connexion.aideDemo')}</p>
             <div className="grille-demo">
               {COMPTES_DEMO.map((c) => (
                 <button
@@ -179,7 +178,7 @@ export default function Login() {
                   <span>
                     <span className="nom">{c.nom}</span>
                     <br />
-                    <span className="role">{c.role}</span>
+                    <span className="role">{t(c.role)}</span>
                   </span>
                 </button>
               ))}
