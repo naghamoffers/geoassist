@@ -172,3 +172,98 @@
 | خطأ CORS في Console المتصفح | `CLIENT_URL` لا يطابق رابط الـ frontend بالضبط (تحقق من `https://` وبدون `/` أخير) |
 | نشر الـ backend يفشل | افتح تبويب **Logs** في Render: غالباً كلمة سر Atlas خاطئة في `MONGODB_URI`، أو نسيت خطوة **Network Access → 0.0.0.0/0** |
 | الصفحة بيضاء بعد تحديث رابط داخلي | لا يجب أن يحدث: `render.yaml` يوجّه كل الروابط إلى `index.html` — تأكد أن النشر تم عبر Blueprint |
+
+---
+
+## بديل بدون بطاقة بنكية — Vercel (خطة Hobby المجانية)
+
+إذا طلب Render بطاقة بنكية للتحقق من الهوية، يمكن نشر نفس المشروع على
+**Vercel** بخطة **Hobby** المجانية، **بدون أي بطاقة**. الفكرة: نستورد نفس
+مستودع GitHub (`naghamoffers/geoassist`) **مرتين** كمشروعين منفصلين —
+واحد للـ backend وواحد للـ frontend. ملفا `backend/vercel.json` و
+`frontend/vercel.json` وملف `backend/api/index.js` (نقطة دخول الـ backend
+بصيغة serverless) موجودة أصلاً في المستودع، فلا حاجة لتعديل أي كود.
+قاعدة البيانات تبقى MongoDB Atlas كما في الخطوة 1.
+
+### الخطوة أ — إنشاء حساب Vercel
+
+1. ادخل إلى [vercel.com](https://vercel.com) واضغط **Sign Up**.
+2. اختر **Continue with GitHub** وسجّل الدخول بحساب GitHub الخاص بك
+   (`naghamoffers`) ووافق على الربط.
+3. اختر خطة **Hobby** (مجانية، لا تطلب بطاقة بنكية).
+
+### الخطوة ب — مشروع الـ backend
+
+1. في لوحة تحكم Vercel: **Add New… → Project**.
+2. اختر مستودع **`geoassist`** من قائمة مستودعات GitHub واضغط **Import**.
+   (إذا لم يظهر المستودع، اضغط **Adjust GitHub App Permissions** واسمح
+   لـ Vercel بالوصول إليه.)
+3. في صفحة الإعداد:
+   - **Project Name:** `geoassist-backend`
+   - **Root Directory:** اضغط **Edit** واختر **`backend`**
+   - اترك إعدادات البناء الافتراضية كما هي.
+4. افتح قسم **Environment Variables** وأضف المتغيرات الأربعة التالية
+   (الاسم في اليسار، والقيمة في اليمين):
+
+   | الاسم | القيمة |
+   |---|---|
+   | `MONGODB_URI` | رابط Atlas مع كلمة السر الخاصة بك واسم القاعدة: `mongodb+srv://boussouir487_db_user:<كلمة-السر>@geoassist.kdo0bue.mongodb.net/geoassist` |
+   | `JWT_SECRET` | سلسلة عشوائية طويلة من عندك (مثلاً 40 حرفاً مختلطاً) — لا تشاركها مع أحد |
+   | `NODE_ENV` | `production` |
+   | `CLIENT_URL` | `https://geoassist-frontend.vercel.app` (رابط مؤقت، سنصححه في الخطوة د إذا تغيّر) |
+
+5. اضغط **Deploy** وانتظر حتى ينتهي النشر (دقيقة أو دقيقتان).
+6. سجّل **رابط الـ backend** الذي يعطيه Vercel، غالباً:
+   `https://geoassist-backend.vercel.app`
+   يمكنك اختباره بفتح `https://geoassist-backend.vercel.app/api/sante`
+   في المتصفح: يجب أن يظهر `{"statut":"ok","service":"geoassist"}`.
+
+### الخطوة ج — مشروع الـ frontend
+
+1. عد إلى لوحة التحكم: **Add New… → Project** من جديد.
+2. استورد نفس المستودع **`geoassist`** مرة ثانية.
+3. في صفحة الإعداد:
+   - **Project Name:** `geoassist-frontend`
+   - **Root Directory:** اضغط **Edit** واختر **`frontend`**
+   - سيتعرف Vercel تلقائياً على Vite ويضبط أمر البناء ومجلد الإخراج.
+4. في **Environment Variables** أضف متغيراً واحداً:
+
+   | الاسم | القيمة |
+   |---|---|
+   | `VITE_API_URL` | `https://geoassist-backend.vercel.app/api` (رابط الـ backend من الخطوة ب + `/api` في الأخير) |
+
+5. اضغط **Deploy** وانتظر انتهاء النشر، ثم سجّل **رابط الـ frontend**،
+   غالباً: `https://geoassist-frontend.vercel.app`
+
+### الخطوة د — تصحيح الروابط إذا أضاف Vercel لاحقة
+
+أحياناً يكون الاسم محجوزاً فيضيف Vercel لاحقة عشوائية، مثل
+`geoassist-frontend-abc123.vercel.app`. في هذه الحالة صحّح المتغيرات
+لتطابق الروابط الحقيقية بالضبط، ثم أعد نشر المشروع المتأثر:
+
+- إذا تغيّر رابط الـ **frontend**: في مشروع `geoassist-backend` ادخل إلى
+  **Settings → Environment Variables** وعدّل `CLIENT_URL` إلى رابط
+  الـ frontend الحقيقي (بدون `/` في الأخير)، ثم **Deployments → ⋯ →
+  Redeploy**.
+- إذا تغيّر رابط الـ **backend**: في مشروع `geoassist-frontend` عدّل
+  `VITE_API_URL` إلى رابط الـ backend الحقيقي + `/api`، ثم أعد النشر
+  بنفس الطريقة. (متغيرات `VITE_*` تُدمج وقت البناء، فإعادة النشر ضرورية.)
+
+### الخطوة هـ — التحقق أن كل شيء يعمل
+
+1. افتح رابط الـ frontend في المتصفح.
+2. سجّل الدخول بحساب تجريبي: `sara.client@geoassist.ma` / `demo1234`
+   (البيانات التجريبية تُنشأ تلقائياً عند أول طلب إذا كانت قاعدة Atlas
+   فارغة، تماماً كما في Render).
+3. بلّغ عن عطل جديد من حساب Sara، ثم **حدّث الصفحة (Refresh)**:
+   إذا بقي التبليغ ظاهراً، فالبيانات محفوظة فعلاً في MongoDB Atlas.
+4. جرّب أيضاً تحديث صفحة داخلية (مثل صفحة تفاصيل تدخل): يجب أن تبقى
+   الصفحة تعمل بفضل إعادة التوجيه في `frontend/vercel.json`.
+
+### ملاحظات خطة Vercel المجانية
+
+- **بدون بطاقة بنكية**، والثمن الإجمالي **0 درهم** (Hobby + Atlas M0).
+- الـ backend يعمل بصيغة **serverless**: أول طلب بعد فترة خمول يأخذ
+  حوالي **ثانية إلى ثانيتين** إضافيتين (بداية باردة)، ثم تصبح الطلبات
+  سريعة. لا يوجد « نوم » طويل كما في Render.
+- قبل الـ soutenance، افتح الموقع وسجّل الدخول مرة واحدة لتسخينه.
