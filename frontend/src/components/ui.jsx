@@ -167,13 +167,14 @@ export function BadgeStatut({ statut }) {
   );
 }
 
-/** Compteur animé (respecte prefers-reduced-motion). */
+/** Compteur animé (respecte prefers-reduced-motion). null = pas encore chargé → « — ». */
 export function CompteurAnime({ valeur, duree = 900 }) {
   const [affiche, setAffiche] = useState(0);
   const precedent = useRef(0);
   useEffect(() => {
+    if (typeof valeur !== 'number') return undefined;
     const reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduit || typeof valeur !== 'number') {
+    if (reduit) {
       setAffiche(valeur);
       precedent.current = valeur;
       return undefined;
@@ -191,6 +192,7 @@ export function CompteurAnime({ valeur, duree = 900 }) {
     raf = requestAnimationFrame(pas);
     return () => cancelAnimationFrame(raf);
   }, [valeur, duree]);
+  if (typeof valeur !== 'number') return <span className="compteur-attente">—</span>;
   return <>{affiche}</>;
 }
 
@@ -256,13 +258,13 @@ export function ToastProvider({ children }) {
     <ToastContext.Provider value={valeur}>
       {children}
       <div className="toasts" aria-live="polite">
-        {toasts.map((t) => (
-          <div key={t.id} className={`toast ${t.type === 'erreur' ? 'erreur-toast' : ''} ${t.sort ? 'sort' : ''}`}>
+        {toasts.map((toast) => (
+          <div key={toast.id} className={`toast ${toast.type === 'erreur' ? 'erreur-toast' : ''} ${toast.sort ? 'sort' : ''}`}>
             <span className="icone-toast">
-              {t.type === 'erreur' ? Icone.alerte(16) : Icone.coche(15)}
+              {toast.type === 'erreur' ? Icone.alerte(16) : Icone.coche(15)}
             </span>
-            <span>{t.message}</span>
-            <button type="button" className="fermer-toast" aria-label={t('commun.fermer')} onClick={() => fermer(t.id)}>
+            <span>{toast.message}</span>
+            <button type="button" className="fermer-toast" aria-label={t('commun.fermer')} onClick={() => fermer(toast.id)}>
               {Icone.croix(14)}
             </button>
           </div>
@@ -324,8 +326,27 @@ export function ModaleConfirmation({
   );
 }
 
-/** Petit utilitaire : format français d'une distance (9.35 → 9,35). */
+/**
+ * Nombre formaté selon la langue (virgule décimale en FR comme en AR-MA) :
+ * distances, délais, coordonnées — un seul format partout.
+ */
+export function formaterNombre(valeur, langue = 'fr', decimalesMax = 2, decimalesMin = 0) {
+  if (valeur === null || valeur === undefined || Number.isNaN(Number(valeur))) return '—';
+  return new Intl.NumberFormat(langue === 'ar' ? 'ar-MA-u-nu-latn' : 'fr-FR', {
+    minimumFractionDigits: decimalesMin,
+    maximumFractionDigits: decimalesMax,
+  }).format(Number(valeur));
+}
+
+/** Distance en km formatée selon la langue (9.35 → 9,35). */
 export function formaterDistance(km, langue = 'fr') {
-  if (km === null || km === undefined) return '—';
-  return langue === 'ar' ? String(km) : String(km).replace('.', ',');
+  return formaterNombre(km, langue, 2);
+}
+
+/**
+ * Isole une donnée stockée (nom, adresse, titre en script latin) dans le
+ * texte RTL pour éviter les sauts bidi (numéro d'adresse déplacé, etc.).
+ */
+export function Isole({ children }) {
+  return <bdi className="bidi-isole">{children}</bdi>;
 }

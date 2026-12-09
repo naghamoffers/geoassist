@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, formaterDate } from '../api/client';
-import { useLangue } from '../i18n';
+import { libelleSecteur, useLangue } from '../i18n';
 import GeoMap from '../components/GeoMap';
 import {
-  BadgeStatut, CompteurAnime, EtatVide, Icone, Squelettes, useToast,
+  BadgeStatut, CompteurAnime, EtatVide, Icone, Isole, Squelettes, formaterNombre, useToast,
 } from '../components/ui';
 
 /** Conversion GeoJSON [longitude, latitude] → Leaflet [latitude, longitude]. */
@@ -88,11 +88,12 @@ function Resume({ version }) {
     return () => { annule = true; };
   }, [version]);
 
+  /* null tant que les chiffres ne sont pas chargés : « — » plutôt qu'un 0 trompeur. */
   const tuiles = [
-    { libelle: t('client.resumeSites'), valeur: chiffres?.sites ?? 0, icone: Icone.batiment(21) },
-    { libelle: t('client.resumeSignalements'), valeur: chiffres?.signalements ?? 0, icone: Icone.cle(21) },
-    { libelle: t('client.resumeEnCours'), valeur: chiffres?.enCours ?? 0, icone: Icone.horloge(21) },
-    { libelle: t('client.resumeTerminees'), valeur: chiffres?.terminees ?? 0, icone: Icone.cocheCercle(21), vert: true },
+    { libelle: t('client.resumeSites'), valeur: chiffres?.sites ?? null, icone: Icone.batiment(21) },
+    { libelle: t('client.resumeSignalements'), valeur: chiffres?.signalements ?? null, icone: Icone.cle(21) },
+    { libelle: t('client.resumeEnCours'), valeur: chiffres?.enCours ?? null, icone: Icone.horloge(21) },
+    { libelle: t('client.resumeTerminees'), valeur: chiffres?.terminees ?? null, icone: Icone.cocheCercle(21), vert: true },
   ];
 
   return (
@@ -111,7 +112,7 @@ function Resume({ version }) {
 }
 
 function OngletSites({ onChangement }) {
-  const { t } = useLangue();
+  const { t, langue } = useLangue();
   const toast = useToast();
   const [sites, setSites] = useState([]);
   const [secteurs, setSecteurs] = useState([]);
@@ -206,7 +207,8 @@ function OngletSites({ onChangement }) {
     }
   };
 
-  if (chargement) {
+  /* Squelettes au premier chargement seulement : ensuite on garde l'affichage. */
+  if (chargement && sites.length === 0 && secteurs.length === 0) {
     return (
       <div className="grille-60">
         <div>
@@ -249,14 +251,17 @@ function OngletSites({ onChangement }) {
                 <div className="rangee-haut">
                   <span className="icone-site">{Icone.batiment(22)}</span>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <h3>{site.nom}</h3>
-                    <p className="meta">{Icone.epingle(15)} {site.adresse}</p>
+                    <h3><Isole>{site.nom}</Isole></h3>
+                    <p className="meta">{Icone.epingle(15)} <Isole>{site.adresse}</Isole></p>
                   </div>
-                  <span className="chip-secteur">{site.secteur?.libelle}</span>
+                  <span className="chip-secteur">{libelleSecteur(langue, site.secteur?.code, site.secteur?.libelle)}</span>
                 </div>
                 <p className="meta" style={{ marginTop: 12 }}>
-                  {t('sites.secteur')} : {site.secteur?.libelle} · [{site.location.coordinates[0].toFixed(4)},{' '}
-                  {site.location.coordinates[1].toFixed(4)}]
+                  {t('sites.secteur')} : {libelleSecteur(langue, site.secteur?.code, site.secteur?.libelle)} ·{' '}
+                  {t('sites.coordonnees', {
+                    lat: formaterNombre(site.location.coordinates[1], langue, 4, 4),
+                    lng: formaterNombre(site.location.coordinates[0], langue, 4, 4),
+                  })}
                 </p>
                 <div className="groupe-boutons">
                   <button
@@ -285,7 +290,7 @@ function OngletSites({ onChangement }) {
                 marqueurs={sites.map((s) => ({
                   id: s._id,
                   position: versLeaflet(s.location),
-                  popup: `${s.nom} — ${s.secteur?.libelle || ''}`,
+                  popup: `${s.nom} — ${libelleSecteur(langue, s.secteur?.code, s.secteur?.libelle)}`,
                 }))}
                 selection={position}
                 onPick={(p) => {
@@ -301,7 +306,10 @@ function OngletSites({ onChangement }) {
                   {Icone.info(15)}
                   <span>
                     {position
-                      ? t('sites.positionChoisie', { lat: position[0].toFixed(4), lng: position[1].toFixed(4) })
+                      ? t('sites.positionChoisie', {
+                          lat: formaterNombre(position[0], langue, 4, 4),
+                          lng: formaterNombre(position[1], langue, 4, 4),
+                        })
                       : t('sites.cliquezCarte')}
                   </span>
                 </p>
@@ -333,7 +341,7 @@ function OngletSites({ onChangement }) {
               <select value={secteur} onChange={(e) => setSecteur(e.target.value)} required>
                 {secteurs.map((s) => (
                   <option key={s._id} value={s._id}>
-                    {s.libelle}
+                    {libelleSecteur(langue, s.code, s.libelle)}
                   </option>
                 ))}
               </select>
@@ -365,7 +373,7 @@ function OngletSites({ onChangement }) {
               onChange={(e) => setSiteEnEdition({ ...siteEnEdition, nom: e.target.value })}
               required
             />
-            <label>Adresse</label>
+            <label>{t('sites.adresse')}</label>
             <input
               value={siteEnEdition.adresse}
               onChange={(e) => setSiteEnEdition({ ...siteEnEdition, adresse: e.target.value })}
@@ -457,7 +465,15 @@ function OngletInterventions({ onChangement, allerAuxSites }) {
       toast.succes(t('interv.signaleeToast'));
       setTitre('');
       setDescription('');
-      charger();
+      /* Réinitialiser les filtres pour que le nouveau signalement soit visible
+         (sinon il reste caché sous le filtre « Terminée », par exemple).
+         Le changement de filtre relance le chargement via l'effet. */
+      if (filtreStatut || filtreSecteur) {
+        setFiltreStatut('');
+        setFiltreSecteur('');
+      } else {
+        charger();
+      }
       onChangement();
     } catch (err) {
       setErreur(err.message);
@@ -516,7 +532,7 @@ function OngletInterventions({ onChangement, allerAuxSites }) {
               <option value="">{t('commun.tous')}</option>
               {secteurs.map((s) => (
                 <option key={s._id} value={s._id}>
-                  {s.libelle}
+                  {libelleSecteur(langue, s.code, s.libelle)}
                 </option>
               ))}
             </select>
@@ -539,18 +555,18 @@ function OngletInterventions({ onChangement, allerAuxSites }) {
             {interventions.map((i, idx) => (
               <li key={i._id} className="carte-item" style={{ '--i': idx }}>
                 <h3>
-                  <Link to={`/interventions/${i._id}`}>{i.titre}</Link>
+                  <Link to={`/interventions/${i._id}`}><Isole>{i.titre}</Isole></Link>
                 </h3>
                 <div className="ligne-meta">
                   <BadgeStatut statut={i.statut} />
-                  <span className="chip-secteur">{i.secteur?.libelle}</span>
-                  <span className="meta">{Icone.batiment(15)} {i.site?.nom}</span>
+                  <span className="chip-secteur">{libelleSecteur(langue, i.secteur?.code, i.secteur?.libelle)}</span>
+                  <span className="meta">{Icone.batiment(15)} <Isole>{i.site?.nom}</Isole></span>
                 </div>
                 <p className="meta">
                   {Icone.calendrier(15)} {t('interv.signaleeLe', { date: formaterDate(i.createdAt, langue) })}
                   {i.technicien ? (
                     <>
-                      {' · '}{Icone.personne(15)} {t('interv.technicien', { nom: i.technicien.nom })}
+                      {' · '}{Icone.personne(15)} {t('interv.technicien', { nom: '' })}<Isole>{i.technicien.nom}</Isole>
                     </>
                   ) : null}
                 </p>
@@ -591,7 +607,7 @@ function OngletInterventions({ onChangement, allerAuxSites }) {
                 >
                   {sites.map((s) => (
                     <option key={s._id} value={s._id}>
-                      {s.nom} ({s.secteur?.libelle})
+                      {s.nom} ({libelleSecteur(langue, s.secteur?.code, s.secteur?.libelle)})
                     </option>
                   ))}
                 </select>
@@ -653,7 +669,7 @@ function OngletInterventions({ onChangement, allerAuxSites }) {
 }
 
 function OngletStatistiques() {
-  const { t } = useLangue();
+  const { t, langue, rtl } = useLangue();
   const [statistiques, setStatistiques] = useState([]);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState('');
@@ -733,11 +749,23 @@ function OngletStatistiques() {
         <div className="grille">
           <div>
             <label>{t('stats.du')}</label>
-            <input type="date" value={debut} onChange={(e) => setDebut(e.target.value)} />
+            <input
+              type="date"
+              lang={langue === 'ar' ? 'ar-MA' : 'fr-FR'}
+              dir={rtl ? 'rtl' : 'ltr'}
+              value={debut}
+              onChange={(e) => setDebut(e.target.value)}
+            />
           </div>
           <div>
             <label>{t('stats.au')}</label>
-            <input type="date" value={fin} onChange={(e) => setFin(e.target.value)} />
+            <input
+              type="date"
+              lang={langue === 'ar' ? 'ar-MA' : 'fr-FR'}
+              dir={rtl ? 'rtl' : 'ltr'}
+              value={fin}
+              onChange={(e) => setFin(e.target.value)}
+            />
           </div>
         </div>
         <div className="groupe-boutons">
@@ -752,7 +780,9 @@ function OngletStatistiques() {
         <p className="erreur">{Icone.alerte(19)}<span>{erreur}</span></p>
       ) : null}
 
-      {chargement ? (
+      {/* Premier chargement : squelettes. Rechargements : on garde les
+          chiffres précédents (jamais de retour à 0) avec un léger fondu. */}
+      {chargement && statistiques.length === 0 ? (
         <>
           <span className="sr-only">{t('stats.chargement')}</span>
           <Squelettes nombre={2} />
@@ -764,18 +794,18 @@ function OngletStatistiques() {
           texte={t('stats.videTexte')}
         />
       ) : (
-        <>
+        <div className={chargement ? 'contenu-en-chargement' : ''} aria-busy={chargement}>
           <div style={{ margin: '10px 0 22px' }}>
             {statistiques.map((s, i) => (
               <div className="barre-stat" key={s.secteurId} style={{ '--i': i }}>
                 <div className="ligne">
                   <span className="secteur">
-                    {s.libelle} {s.actif ? '' : t('stats.inactif')}
+                    {libelleSecteur(langue, s.code, s.libelle)} {s.actif ? '' : t('stats.inactif')}
                   </span>
                   <span className="chiffres">
                     <strong>{s.total}</strong> {t('stats.auTotal')} · {s.terminees} {t('stats.termineesSuffixe')}
                     {s.delaiMoyenMinutes !== null ? (
-                      <> · {t('stats.delaiMoyen')} <strong>{s.delaiMoyenMinutes} {t('stats.min')}</strong></>
+                      <> · {t('stats.delaiMoyen')} <strong>{formaterNombre(s.delaiMoyenMinutes, langue, 1)} {t('stats.min')}</strong></>
                     ) : null}
                   </span>
                 </div>
@@ -802,16 +832,16 @@ function OngletStatistiques() {
               {statistiques.map((s) => (
                 <tr key={s.secteurId}>
                   <td>
-                    {s.libelle} {s.actif ? '' : t('stats.inactif')}
+                    {libelleSecteur(langue, s.code, s.libelle)} {s.actif ? '' : t('stats.inactif')}
                   </td>
                   <td>{s.total}</td>
                   <td>{s.terminees}</td>
-                  <td>{s.delaiMoyenMinutes === null ? t('stats.nonRenseignee') : s.delaiMoyenMinutes}</td>
+                  <td>{s.delaiMoyenMinutes === null ? t('stats.nonRenseignee') : formaterNombre(s.delaiMoyenMinutes, langue, 1)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </>
+        </div>
       )}
     </div>
   );

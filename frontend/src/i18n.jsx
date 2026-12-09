@@ -45,6 +45,11 @@ const DICTIONNAIRE = {
     'statut.affectee': 'Affectée',
     'statut.en_cours': 'En cours',
     'statut.terminee': 'Terminée',
+    /* Libellés des secteurs connus (par code) ; repli sur le libellé stocké. */
+    'secteur.ELE': 'Électricité',
+    'secteur.PLO': 'Plomberie',
+    'secteur.CLI': 'Climatisation',
+    'secteur.ASC': 'Ascenseurs',
 
     'connexion.heroTitre1': 'Une panne ? Un technicien est déjà',
     'connexion.heroTitre2': 'près de chez vous',
@@ -86,6 +91,7 @@ const DICTIONNAIRE = {
       'Créez votre premier site : placez-le sur la carte, donnez-lui un nom, et vous pourrez signaler des pannes dessus.',
     'sites.creerPremier': 'Créer mon premier site',
     'sites.secteur': 'Secteur',
+    'sites.coordonnees': 'Latitude {lat} · Longitude {lng}',
     'sites.creerTitre': 'Créer un site',
     'sites.position': 'Position du site',
     'sites.positionChoisie': 'Position choisie : {lat}, {lng}',
@@ -181,7 +187,7 @@ const DICTIONNAIRE = {
     'recherche.bouton': 'Rechercher',
     'recherche.enCours': 'Recherche…',
     'recherche.aide':
-      'Jusqu’à 5 demandes ouvertes, de la plus proche à la plus éloignée. Seul le nom du site, le secteur et la distance sont affichés avant la prise en charge.',
+      'Jusqu’à 5 demandes ouvertes, de la plus proche à la plus éloignée. Avant la prise en charge, seuls le titre, le nom du site, le secteur et la distance sont affichés.',
     'recherche.videTitre': 'Aucune demande ouverte dans ce rayon.',
     'recherche.videIndispo':
       'Passez disponible et vérifiez votre position, puis relancez la recherche.',
@@ -313,11 +319,16 @@ const DICTIONNAIRE = {
     'statut.affectee': 'تم الإسناد',
     'statut.en_cours': 'قيد التنفيذ',
     'statut.terminee': 'منتهية',
+    /* أسماء القطاعات المعروفة (بالرمز)؛ عند غيابها يبقى الاسم المخزن. */
+    'secteur.ELE': 'الكهرباء',
+    'secteur.PLO': 'السباكة',
+    'secteur.CLI': 'التكييف',
+    'secteur.ASC': 'المصاعد',
 
     'connexion.heroTitre1': 'عطل ما؟ هناك تقني قريب',
     'connexion.heroTitre2': 'منك بالفعل',
     'connexion.heroTexte':
-      'بلّغ عن مشكل في مواقعك، تابع تقدمه مباشرة، ودع أقرب تقني يتكفل به.',
+      'بلّغ عن عطل في مواقعك، تابع تقدمه مباشرة، وأقرب تقني سيتكفل\u00A0به.',
     'connexion.atout1Titre': 'بلّغ في دقيقة واحدة',
     'connexion.atout1Texte': 'اختر الموقع، صِف العطل، وانتهى الأمر.',
     'connexion.atout2Titre': 'تقنيون بالقرب منك',
@@ -327,7 +338,7 @@ const DICTIONNAIRE = {
     'connexion.titre': 'تسجيل الدخول',
     'connexion.sousTitre': 'ادخل إلى فضائك في GeoAssist.',
     'connexion.email': 'البريد الإلكتروني',
-    'connexion.emailPlaceholder': 'nom@exemple.ma',
+    'connexion.emailPlaceholder': 'بريدك الإلكتروني',
     'connexion.motDePasse': 'كلمة السر',
     'connexion.motDePassePlaceholder': 'كلمة السر ديالك',
     'connexion.seConnecter': 'تسجيل الدخول',
@@ -354,6 +365,7 @@ const DICTIONNAIRE = {
       'أنشئ موقعك الأول: ضعه على الخريطة، أعطه اسماً، وستتمكن من التبليغ عن الأعطال فيه.',
     'sites.creerPremier': 'إنشاء موقعي الأول',
     'sites.secteur': 'القطاع',
+    'sites.coordonnees': 'خط العرض {lat} · خط الطول {lng}',
     'sites.creerTitre': 'إنشاء موقع',
     'sites.position': 'موقع المكان',
     'sites.positionChoisie': 'الموقع المختار: {lat}، {lng}',
@@ -444,7 +456,7 @@ const DICTIONNAIRE = {
     'recherche.bouton': 'بحث',
     'recherche.enCours': 'جارٍ البحث…',
     'recherche.aide':
-      'حتى 5 طلبات مفتوحة، من الأقرب إلى الأبعد. قبل التكفل يظهر فقط اسم الموقع والقطاع والمسافة.',
+      'حتى 5 طلبات مفتوحة، من الأقرب إلى الأبعد. قبل التكفل يظهر فقط العنوان واسم الموقع والقطاع والمسافة.',
     'recherche.videTitre': 'لا طلب مفتوح في هذا النطاق.',
     'recherche.videIndispo': 'فعّل التوفر وتحقق من موقعك، ثم أعد البحث.',
     'recherche.videElargir': 'وسّع نطاق البحث لترى طلبات أكثر حولك.',
@@ -603,4 +615,25 @@ export function BoutonLangue({ className = '' }) {
       </button>
     </div>
   );
+}
+
+/* Correspondance libellé stocké → code, pour les réponses sans code. */
+const CODE_PAR_LIBELLE_SECTEUR = {
+  'Électricité': 'ELE',
+  Plomberie: 'PLO',
+  Climatisation: 'CLI',
+  Ascenseurs: 'ASC',
+};
+
+/**
+ * Libellé d'un secteur dans la langue de l'interface : les secteurs connus
+ * sont traduits via le dictionnaire (clé par code, repli par libellé),
+ * les autres gardent leur libellé stocké. La donnée stockée ne change pas.
+ */
+export function libelleSecteur(langue, code, libelle) {
+  const codeConnu = code || CODE_PAR_LIBELLE_SECTEUR[libelle];
+  if (codeConnu && DICTIONNAIRE[langue][`secteur.${codeConnu}`]) {
+    return DICTIONNAIRE[langue][`secteur.${codeConnu}`];
+  }
+  return libelle || '';
 }

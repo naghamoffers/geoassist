@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { api, formaterDate } from '../api/client';
-import { useLangue } from '../i18n';
+import { libelleSecteur, useLangue } from '../i18n';
 import { useAuth } from '../context/AuthContext';
 import GeoMap from '../components/GeoMap';
 import {
-  BadgeStatut, EtatVide, Icone, ModaleConfirmation, Squelettes, initiales, useToast,
+  BadgeStatut, EtatVide, Icone, Isole, ModaleConfirmation, Squelettes, initiales, useToast,
 } from '../components/ui';
 
 const versLeaflet = (location) => [location.coordinates[1], location.coordinates[0]];
@@ -138,19 +138,21 @@ export default function InterventionDetail() {
       <section className="hero-intervention">
         <div className="ligne-meta" style={{ margin: 0 }}>
           <BadgeStatut statut={intervention.statut} />
-          <span className="chip-secteur">{intervention.secteur?.libelle}</span>
+          <span className="chip-secteur">{libelleSecteur(langue, intervention.secteur?.code, intervention.secteur?.libelle)}</span>
           <span className="meta" style={{ color: '#cbd5e1' }}>
-            {Icone.batiment(15)} {intervention.site?.nom}
+            {Icone.batiment(15)} <Isole>{intervention.site?.nom}</Isole>
           </span>
         </div>
-        <h1>{intervention.titre}</h1>
-        <p className="description">{intervention.description}</p>
+        <h1><Isole>{intervention.titre}</Isole></h1>
+        <p className="description"><Isole>{intervention.description}</Isole></p>
         <p className="meta">
-          {Icone.personne(15)} {t('detail.client', { nom: intervention.client?.nom })}
+          {Icone.personne(15)} {t('detail.client', { nom: '' })}<Isole>{intervention.client?.nom}</Isole>
           {' · '}{t('detail.signaleeLe', { date: formaterDate(intervention.createdAt, langue) })}
-          {intervention.technicien
-            ? ` · ${t('detail.technicien', { nom: intervention.technicien.nom })}`
-            : ` · ${t('detail.aucunTechnicien')}`}
+          {intervention.technicien ? (
+            <>{' · '}{t('detail.technicien', { nom: '' })}<Isole>{intervention.technicien.nom}</Isole></>
+          ) : (
+            ` · ${t('detail.aucunTechnicien')}`
+          )}
           {intervention.dateCloture
             ? ` · ${t('detail.clotureeLe', { date: formaterDate(intervention.dateCloture, langue) })}`
             : ''}
@@ -187,7 +189,7 @@ export default function InterventionDetail() {
                 className={h.statut === 'terminee' ? 'termine' : ''}
                 style={{ '--i': i }}
               >
-                <strong>{t(`statut.${h.statut}`)}</strong> — {h.acteur?.nom || '—'}
+                <strong>{t(`statut.${h.statut}`)}</strong> — <Isole>{h.acteur?.nom || '—'}</Isole>
                 <br />
                 <span className="quand">{formaterDate(h.date, langue)}</span>
               </li>
@@ -208,9 +210,9 @@ export default function InterventionDetail() {
                   {initiales(n.auteur?.nom)}
                 </span>
                 <div className="bulle">
-                  <p>{n.texte}</p>
+                  <p><Isole>{n.texte}</Isole></p>
                   <p className="meta">
-                    {n.auteur?.nom || '—'} · {formaterDate(n.date, langue)}
+                    <Isole>{n.auteur?.nom || '—'}</Isole> · {formaterDate(n.date, langue)}
                   </p>
                 </div>
               </div>
@@ -260,7 +262,7 @@ export default function InterventionDetail() {
             hauteur={380}
           />
           <p className="meta" style={{ marginTop: 12 }}>
-            {Icone.epingle(15)} {t('detail.adresseSite', { adresse: intervention.site?.adresse })}
+            {Icone.epingle(15)} {t('detail.adresseSite', { adresse: '' })}<Isole>{intervention.site?.adresse}</Isole>
           </p>
         </div>
       </div>

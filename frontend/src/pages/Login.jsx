@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Icone, initiales } from '../components/ui';
+import { Icone, Isole, initiales } from '../components/ui';
 import { useLangue } from '../i18n';
 
 const COMPTES_DEMO = [
@@ -116,6 +116,7 @@ export default function Login() {
               <input
                 id="email"
                 type="email"
+                dir="auto"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={t('connexion.emailPlaceholder')}
@@ -176,7 +177,7 @@ export default function Login() {
                 >
                   <span className={`avatar ${c.vert ? 'vert' : ''}`}>{initiales(c.nom)}</span>
                   <span>
-                    <span className="nom">{c.nom}</span>
+                    <span className="nom"><Isole>{c.nom}</Isole></span>
                     <br />
                     <span className="role">{t(c.role)}</span>
                   </span>

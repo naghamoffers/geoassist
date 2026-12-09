@@ -995,4 +995,20 @@ table.tableau tbody tr:hover { background: #f8fafc; }
 [dir="rtl"] input[type="range"].curseur {
   background: linear-gradient(270deg, var(--vert-clair) var(--rempli, 20%), #e2e8f0 var(--rempli, 20%));
 }
-[dir="rtl"] input[type="date"], [dir="rtl"] input[type="email"] { direction: ltr; text-align: right; }
+
+/* ---------- Correctifs test exhaustif 09/12/2026 ---------- */
+/* Données stockées isolées bidi dans le texte RTL */
+.bidi-isole { unicode-bidi: isolate; }
+/* Compteur pas encore chargé (« — » au lieu d'un 0 trompeur) */
+.compteur-attente { opacity: .45; }
+/* Rechargement : anciennes valeurs conservées, léger fondu */
+.contenu-en-chargement { opacity: .55; transition: opacity .25s ease; }
+/* En-tête détail : le titre passe à la ligne sans chevauchement,
+   au-dessus du halo décoratif, en LTR comme en RTL */
+.hero-intervention > * { position: relative; z-index: 1; }
+.hero-intervention h1 {
+  overflow-wrap: break-word; text-wrap: balance; max-width: 100%;
+}
+.hero-intervention .description { overflow-wrap: break-word; }
+/* Sous-titre connexion : pas de mot orphelin en fin de ligne */
+.hero-contenu p { text-wrap: balance; }

@@ -53,6 +53,9 @@ describe('API GeoAssist', () => {
     expect(res.body.resultats[0].distanceKm).toBeLessThanOrEqual(res.body.resultats[1].distanceKm);
     expect(res.body.resultats[0]).toHaveProperty('nomSite');
     expect(res.body.resultats[0]).toHaveProperty('secteur');
+    // Informations limitées avant prise en charge : ni description ni adresse.
+    expect(res.body.resultats[0]).not.toHaveProperty('description');
+    expect(res.body.resultats[0]).not.toHaveProperty('adresseSite');
   });
 
   test('recherche de proximité : rayon 50 km → 5 demandes maximum', async () => {

@@ -141,12 +141,13 @@ async function rechercherProches(technicien, rayonKm) {
     { $lookup: { from: 'secteurs', localField: 'secteur', foreignField: '_id', as: 'secteurDoc' } },
     { $unwind: '$secteurDoc' },
     {
+      // Informations limitées avant prise en charge (cahier des charges) :
+      // id, titre, nom du site, secteur et distance — jamais la description
+      // ni l'adresse du site.
       $project: {
         _id: 1,
         titre: 1,
-        description: 1,
         nomSite: '$siteDoc.nom',
-        adresseSite: '$siteDoc.adresse',
         secteur: '$secteurDoc.libelle',
         codeSecteur: '$secteurDoc.code',
         distanceKm: { $round: [{ $divide: ['$distanceMetres', 1000] }, 2] },

@@ -1,18 +1,19 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, formaterDate } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { useLangue } from '../i18n';
+import { libelleSecteur, useLangue } from '../i18n';
 import GeoMap from '../components/GeoMap';
 import {
-  BadgeStatut, CompteurAnime, EtatVide, Icone, ModaleConfirmation,
-  Squelettes, formaterDistance, useToast,
+  BadgeStatut, CompteurAnime, EtatVide, Icone, Isole, ModaleConfirmation,
+  Squelettes, formaterDistance, formaterNombre, useToast,
 } from '../components/ui';
 
 const versLeaflet = (location) => [location.coordinates[1], location.coordinates[0]];
 
 export default function TechnicienSpace() {
   const { t } = useLangue();
+  const toast = useToast();
   const { utilisateur } = useAuth();
   const [params, setParams] = useSearchParams();
   const onglet = params.get('onglet') || 'recherche';
@@ -21,7 +22,9 @@ export default function TechnicienSpace() {
   const [profilLocal, setProfilLocal] = useState(null);
   const disponible = profilLocal?.disponible ?? utilisateur?.disponible ?? false;
   const location = profilLocal?.location ?? utilisateur?.location ?? null;
-  const [missions, setMissions] = useState([]);
+  const dateMajPosition = profilLocal?.dateMajPosition ?? utilisateur?.dateMajPosition ?? null;
+  const [missions, setMissions] = useState(null); // null = pas encore chargé
+  const [activationEnCours, setActivationEnCours] = useState(false);
 
   const chargerMissions = useCallback(async () => {
     try {
@@ -36,8 +39,30 @@ export default function TechnicienSpace() {
     chargerMissions();
   }, [chargerMissions]);
 
-  const actives = missions.filter((m) => m.statut === 'affectee' || m.statut === 'en_cours').length;
-  const terminees = missions.filter((m) => m.statut === 'terminee').length;
+  /* « Passer disponible » active réellement la disponibilité (API + état + toast). */
+  const activerDisponibilite = useCallback(async () => {
+    if (activationEnCours) return false;
+    setActivationEnCours(true);
+    try {
+      await api('/techniciens/me/disponibilite', {
+        method: 'PATCH',
+        body: { disponible: true },
+      });
+      setProfilLocal((avant) => ({ ...avant, disponible: true }));
+      toast.succes(t('position.dispoToast'));
+      return true;
+    } catch (err) {
+      toast.erreur(err.message);
+      return false;
+    } finally {
+      setActivationEnCours(false);
+    }
+  }, [activationEnCours, t, toast]);
+
+  const actives = missions
+    ? missions.filter((m) => m.statut === 'affectee' || m.statut === 'en_cours').length
+    : null;
+  const terminees = missions ? missions.filter((m) => m.statut === 'terminee').length : null;
 
   return (
     <div>
@@ -78,8 +103,13 @@ export default function TechnicienSpace() {
           <button
             type="button"
             className="btn vert petit"
-            onClick={() => changerOnglet('position')}
+            disabled={activationEnCours}
+            onClick={() => {
+              if (!disponible) activerDisponibilite();
+              else changerOnglet('position');
+            }}
           >
+            {activationEnCours ? <span className="spinner" /> : null}
             {!disponible ? t('tech.passerDisponible') : t('tech.enregistrerPosition')}
           </button>
         </p>
@@ -117,7 +147,8 @@ export default function TechnicienSpace() {
           <OngletRecherche
             disponible={disponible}
             location={location}
-            allerPosition={() => changerOnglet('position')}
+            onActiverDisponibilite={activerDisponibilite}
+            activationEnCours={activationEnCours}
             onPrise={chargerMissions}
           />
         ) : null}
@@ -126,6 +157,7 @@ export default function TechnicienSpace() {
           <OngletPosition
             disponibleInitial={disponible}
             locationInitiale={location}
+            dateMajInitiale={dateMajPosition}
             onProfil={(p) => setProfilLocal((avant) => ({ ...avant, ...p }))}
           />
         ) : null}
@@ -134,7 +166,7 @@ export default function TechnicienSpace() {
   );
 }
 
-function OngletRecherche({ disponible, location, allerPosition, onPrise }) {
+function OngletRecherche({ disponible, location, onActiverDisponibilite, activationEnCours, onPrise }) {
   const { t, langue } = useLangue();
   const toast = useToast();
   const [rayon, setRayon] = useState(10);
@@ -165,6 +197,15 @@ function OngletRecherche({ disponible, location, allerPosition, onPrise }) {
     rechercher();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /* Disponibilité réactivée (bandeau d'alerte ou bouton) : relancer la
+     recherche pour effacer le blocage et afficher les demandes. */
+  const disponiblePrecedent = useRef(disponible);
+  useEffect(() => {
+    if (disponible && !disponiblePrecedent.current) rechercher();
+    disponiblePrecedent.current = disponible;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [disponible]);
 
   const confirmerPrise = async () => {
     if (!aConfirmer) return;
@@ -229,10 +270,13 @@ function OngletRecherche({ disponible, location, allerPosition, onPrise }) {
               <button
                 key={r}
                 type="button"
+                /* Surbrillance uniquement si le curseur vaut exactement ce préréglage. */
                 className={`puce vert ${rayon === r ? 'actif' : ''}`}
-                onClick={() => {
+                aria-pressed={rayon === r}
+                onClick={(e) => {
                   setRayon(r);
                   rechercher(r);
+                  e.currentTarget.blur();
                 }}
               >
                 {r} {t('commun.km')}
@@ -254,7 +298,24 @@ function OngletRecherche({ disponible, location, allerPosition, onPrise }) {
         </form>
 
         {erreur ? (
-          <p className="erreur">{Icone.alerte(19)}<span>{erreur}</span></p>
+          <>
+            <p className="erreur">{Icone.alerte(19)}<span>{erreur}</span></p>
+            {!disponible ? (
+              <div className="groupe-boutons" style={{ marginBottom: 16 }}>
+                <button
+                  type="button"
+                  className="btn vert"
+                  disabled={activationEnCours}
+                  onClick={async () => {
+                    if (await onActiverDisponibilite()) rechercher();
+                  }}
+                >
+                  {activationEnCours ? <span className="spinner" /> : Icone.navigation(17)}
+                  {t('tech.passerDisponible')}
+                </button>
+              </div>
+            ) : null}
+          </>
         ) : null}
 
         {chargement && resultats.length === 0 ? (
@@ -267,8 +328,16 @@ function OngletRecherche({ disponible, location, allerPosition, onPrise }) {
             texte={!disponible ? t('recherche.videIndispo') : t('recherche.videElargir')}
             action={
               !disponible ? (
-                <button type="button" className="btn vert" onClick={allerPosition}>
-                  {Icone.navigation(17)} {t('tech.passerDisponible')}
+                <button
+                  type="button"
+                  className="btn vert"
+                  disabled={activationEnCours}
+                  onClick={async () => {
+                    if (await onActiverDisponibilite()) rechercher();
+                  }}
+                >
+                  {activationEnCours ? <span className="spinner" /> : Icone.navigation(17)}
+                  {t('tech.passerDisponible')}
                 </button>
               ) : (
                 <button
@@ -295,13 +364,14 @@ function OngletRecherche({ disponible, location, allerPosition, onPrise }) {
                 </div>
                 <div className="corps">
                   <h3>
-                    <Link to={`/interventions/${r._id}`}>{r.titre}</Link>
+                    <Link to={`/interventions/${r._id}`}><Isole>{r.titre}</Isole></Link>
                   </h3>
+                  {/* Avant prise en charge : titre, site, secteur, distance
+                      uniquement — pas de description (cahier des charges). */}
                   <div className="ligne-meta">
-                    <span className="chip-secteur vert">{r.secteur}</span>
-                    <span className="meta">{Icone.batiment(15)} {r.nomSite}</span>
+                    <span className="chip-secteur vert">{libelleSecteur(langue, r.codeSecteur, r.secteur)}</span>
+                    <span className="meta">{Icone.batiment(15)} <Isole>{r.nomSite}</Isole></span>
                   </div>
-                  <p className="meta">{r.description}</p>
                   <p className="meta">
                     {Icone.calendrier(15)} {t('interv.signaleeLe', { date: formaterDate(r.createdAt, langue) })}
                   </p>
@@ -409,7 +479,9 @@ function OngletMissions({ onChangement }) {
     }
   };
 
-  if (chargement) {
+  /* Squelettes au premier chargement seulement : ensuite les compteurs et
+     les listes précédents restent affichés pendant le rechargement. */
+  if (chargement && missions.length === 0) {
     return (
       <>
         <span className="sr-only">{t('missions.chargement')}</span>
@@ -424,12 +496,12 @@ function OngletMissions({ onChangement }) {
   const carteMission = (m, i, terminee = false) => (
     <li key={m._id} className="carte-item" style={{ '--i': i }}>
       <h3>
-        <Link to={`/interventions/${m._id}`}>{m.titre}</Link>
+        <Link to={`/interventions/${m._id}`}><Isole>{m.titre}</Isole></Link>
       </h3>
       <div className="ligne-meta">
         <BadgeStatut statut={m.statut} />
-        <span className="chip-secteur vert">{m.secteur?.libelle}</span>
-        <span className="meta">{Icone.batiment(15)} {m.site?.nom}</span>
+        <span className="chip-secteur vert">{libelleSecteur(langue, m.secteur?.code, m.secteur?.libelle)}</span>
+        <span className="meta">{Icone.batiment(15)} <Isole>{m.site?.nom}</Isole></span>
       </div>
       <p className="meta">
         {Icone.calendrier(15)}{' '}
@@ -527,9 +599,8 @@ function OngletMissions({ onChangement }) {
   );
 }
 
-function OngletPosition({ disponibleInitial, locationInitiale, onProfil }) {
+function OngletPosition({ disponibleInitial, locationInitiale, dateMajInitiale, onProfil }) {
   const { t, langue } = useLangue();
-  const { utilisateur } = useAuth();
   const toast = useToast();
   const [disponible, setDisponible] = useState(disponibleInitial);
   const [position, setPosition] = useState(
@@ -539,7 +610,9 @@ function OngletPosition({ disponibleInitial, locationInitiale, onProfil }) {
   const [messageGeo, setMessageGeo] = useState('');
   const [enregistrement, setEnregistrement] = useState(false);
   const [basculeEnCours, setBasculeEnCours] = useState(false);
-  const [dateMaj, setDateMaj] = useState(utilisateur?.dateMajPosition || null);
+  /* Initialisée depuis le profil parent (à jour après chaque enregistrement),
+     pas depuis la session figée à la connexion. */
+  const [dateMaj, setDateMaj] = useState(dateMajInitiale || null);
 
   const geolocaliser = () => {
     setMessageGeo('');
@@ -563,10 +636,13 @@ function OngletPosition({ disponibleInitial, locationInitiale, onProfil }) {
     setEnregistrement(true);
     try {
       const location = { type: 'Point', coordinates: [position[1], position[0]] };
-      await api('/techniciens/me/position', { method: 'PATCH', body: { location } });
+      const res = await api('/techniciens/me/position', { method: 'PATCH', body: { location } });
       toast.succes(t('position.enregistreeToast'));
-      setDateMaj(new Date().toISOString());
-      onProfil({ location });
+      /* Horodatage du serveur, remonté au parent pour survivre aux
+         changements d'onglet (le composant est remonté à chaque fois). */
+      const nouvelleDateMaj = res.utilisateur?.dateMajPosition || new Date().toISOString();
+      setDateMaj(nouvelleDateMaj);
+      onProfil({ location, dateMajPosition: nouvelleDateMaj });
     } catch (err) {
       setErreur(err.message);
     } finally {
@@ -667,7 +743,10 @@ function OngletPosition({ disponibleInitial, locationInitiale, onProfil }) {
           {Icone.info(15)}
           <span>
             {position
-              ? t('position.choisie', { lat: position[0].toFixed(4), lng: position[1].toFixed(4) })
+              ? t('position.choisie', {
+                  lat: formaterNombre(position[0], langue, 4, 4),
+                  lng: formaterNombre(position[1], langue, 4, 4),
+                })
               : t('position.cliquez')}
           </span>
         </p>

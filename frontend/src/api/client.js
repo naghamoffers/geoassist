@@ -53,13 +53,17 @@ export const LIBELLES_STATUT = {
   terminee: 'Terminée',
 };
 
+/**
+ * Date puis heure, même ordre dans les deux langues (09/12/2026 à 16:41).
+ * Le bloc est isolé bidi (LRI…PDI) pour ne pas se retourner dans une
+ * phrase arabe.
+ */
 export function formaterDate(iso, langue = 'fr') {
   if (!iso) return '—';
-  return new Date(iso).toLocaleString(langue === 'ar' ? 'ar-MA-u-nu-latn' : 'fr-FR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const d = new Date(iso);
+  const deux = (n) => String(n).padStart(2, '0');
+  const date = `${deux(d.getDate())}/${deux(d.getMonth() + 1)}/${d.getFullYear()}`;
+  const heure = `${deux(d.getHours())}:${deux(d.getMinutes())}`;
+  const texte = langue === 'ar' ? `${date} · ${heure}` : `${date} à ${heure}`;
+  return `\u2066${texte}\u2069`;
 }
