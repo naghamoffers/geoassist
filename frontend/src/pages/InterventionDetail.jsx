@@ -25,6 +25,8 @@ export default function InterventionDetail() {
   const [intervention, setIntervention] = useState(null);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState('');
+  /* Statut HTTP de l'erreur de chargement du détail (403 = pas participant). */
+  const [statutErreur, setStatutErreur] = useState(null);
   const [note, setNote] = useState('');
   const [erreurNote, setErreurNote] = useState('');
   const [envoiNote, setEnvoiNote] = useState(false);
@@ -34,11 +36,13 @@ export default function InterventionDetail() {
   const charger = useCallback(async () => {
     setChargement(true);
     setErreur('');
+    setStatutErreur(null);
     try {
       const res = await api(`/interventions/${id}`);
       setIntervention(res.intervention);
     } catch (err) {
       setErreur(err.message);
+      setStatutErreur(err.status ?? null);
     } finally {
       setChargement(false);
     }
@@ -101,15 +105,32 @@ export default function InterventionDetail() {
     );
   }
   if (erreur && !intervention) {
+    /* 403 : l'utilisateur n'est pas participant (ni client auteur, ni
+       technicien affecté) — réessayer ne changera rien, seul le retour
+       vers son espace a du sens. Erreur réseau/serveur : réessayer
+       peut réussir, on garde les deux actions. */
+    const accesRefuse = statutErreur === 403;
+    const estTechnicien = utilisateur?.role === 'technicien';
     return (
       <EtatVide
+        vert={estTechnicien}
         icone={Icone.alerte(34)}
         titre={t('detail.impossible')}
-        texte={erreur}
+        texte={accesRefuse ? t('detail.nonParticipant') : erreur}
         action={
-          <button type="button" className="btn" onClick={charger}>
-            {t('detail.reessayer')}
-          </button>
+          <div className="groupe-boutons" style={{ justifyContent: 'center', marginTop: 0 }}>
+            <Link
+              to={utilisateur?.role === 'client' ? '/client' : '/technicien'}
+              className={`btn ${estTechnicien ? 'vert' : ''}`}
+            >
+              {Icone.flecheRetour(17)} {t('commun.retour')}
+            </Link>
+            {!accesRefuse ? (
+              <button type="button" className="btn secondaire" onClick={charger}>
+                {t('detail.reessayer')}
+              </button>
+            ) : null}
+          </div>
         }
       />
     );

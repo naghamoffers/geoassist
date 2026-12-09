@@ -244,6 +244,8 @@ const DICTIONNAIRE = {
 
     'detail.chargement': 'Chargement de l’intervention…',
     'detail.impossible': 'Impossible d’afficher cette intervention',
+    'detail.nonParticipant':
+      'Vous n’êtes pas participant à cette intervention. Seuls le client auteur et le technicien affecté peuvent consulter le détail et le journal.',
     'detail.reessayer': 'Réessayer',
     'detail.introuvable': 'Intervention introuvable.',
     'detail.introuvableTexte': 'Elle a peut-être été supprimée ou le lien est incorrect.',
@@ -507,6 +509,8 @@ const DICTIONNAIRE = {
 
     'detail.chargement': 'جارٍ تحميل التدخل…',
     'detail.impossible': 'تعذّر عرض هذا التدخل',
+    'detail.nonParticipant':
+      'أنت لست مشاركاً في هذا التدخل. الزبون صاحب التبليغ والتقني المُسند إليه فقط يمكنهما الاطلاع على التفاصيل والسجل.',
     'detail.reessayer': 'إعادة المحاولة',
     'detail.introuvable': 'التدخل غير موجود.',
     'detail.introuvableTexte': 'ربما حُذف أو الرابط غير صحيح.',

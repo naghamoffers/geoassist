@@ -363,8 +363,11 @@ function OngletRecherche({ disponible, location, onActiverDisponibilite, activat
                   <span className="unite">{t('commun.km')}</span>
                 </div>
                 <div className="corps">
+                  {/* Pas de lien vers le détail : avant prise en charge, le
+                      technicien n'est pas participant, le détail répond 403
+                      (cahier des charges). Seule action : Prendre en charge. */}
                   <h3>
-                    <Link to={`/interventions/${r._id}`}><Isole>{r.titre}</Isole></Link>
+                    <Isole>{r.titre}</Isole>
                   </h3>
                   {/* Avant prise en charge : titre, site, secteur, distance
                       uniquement — pas de description (cahier des charges). */}

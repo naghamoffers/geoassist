@@ -523,6 +523,9 @@ h2.titre-section .compte.vert { background: var(--vert-tres-clair); color: var(-
 
 /* ---------- Distance (demandes proches) ---------- */
 .carte-demande { display: flex; gap: 16px; align-items: stretch; }
+/* Carte non cliquable (détail interdit avant prise en charge) : pas
+   d'effet de survol qui suggère une navigation. */
+.carte-demande:hover { transform: none; box-shadow: var(--ombre-sm); border-color: var(--bordure); }
 .distance-bloc {
   flex-shrink: 0; width: 96px; border-radius: 15px;
   background: linear-gradient(160deg, #f0fdf4, var(--vert-tres-clair));
@@ -972,6 +975,7 @@ table.tableau tbody tr:hover { background: #f8fafc; }
 [dir="rtl"] .lien-retour { padding: 8px 10px 8px 14px; }
 [dir="rtl"] .lien-retour:hover { transform: translateX(3px); }
 [dir="rtl"] .lien-retour svg { transform: scaleX(-1); }
+[dir="rtl"] .etat-vide .btn svg { transform: scaleX(-1); }
 [dir="rtl"] .etape-cycle::before {
   left: calc(50% + 20px); right: calc(-50% + 20px);
 }
